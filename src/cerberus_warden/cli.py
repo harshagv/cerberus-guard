@@ -1,0 +1,240 @@
+"""`cerberus` / `python -m cerberus_warden`: operator CLI for the Phase 0 safety spine."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import getpass
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import yaml
+from pydantic import ValidationError
+
+from .governance import killswitch as ks
+from .governance.audit import AuditLog, verify_log
+from .governance.engagement import SIGNATURE_FILE, load_engagement, load_manifest
+from .governance.errors import CerberusError
+from .governance.scope import json_schema
+from .governance.signing import TrustStore, cw_home, generate_key, load_private_key, sign_manifest
+from .models.config import load_models_config
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SLUG = re.compile(r"^[a-z0-9][a-z0-9._-]{0,62}$")
+
+
+def _ok(msg: str) -> int:
+    print(f"OK  {msg}")
+    return 0
+
+
+def _fail(msg: str) -> int:
+    print(f"FAIL {msg}", file=sys.stderr)
+    return 1
+
+
+def _confirm(prompt: str) -> bool:
+    if not sys.stdin.isatty():
+        print("refusing: this needs an interactive terminal", file=sys.stderr)
+        return False
+    return input(f"{prompt} Type 'yes' to continue: ").strip() == "yes"
+
+
+# -- scope ---------------------------------------------------------------------------
+
+def cmd_scope_schema(a: argparse.Namespace) -> int:
+    text = json.dumps(json_schema(), indent=2, sort_keys=True) + "\n"
+    if a.out:
+        Path(a.out).write_text(text)
+        return _ok(f"wrote {a.out}")
+    sys.stdout.write(text)
+    return 0
+
+
+def cmd_scope_validate(a: argparse.Namespace) -> int:
+    m = load_manifest(Path(a.engagement))
+    return _ok(f"{m.engagement.id}: schema valid ({len(m.assets.in_scope)} in-scope assets, mode {m.mode.value}); "
+               "signature and window not checked, use `scope verify`")
+
+
+def cmd_scope_verify(a: argparse.Namespace) -> int:
+    e = load_engagement(Path(a.engagement))
+    w = e.manifest.window
+    return _ok(f"{e.id}: authorized by {e.manifest.authorization.owner.email} (key {e.signer.key_id}), "
+               f"window {w.not_before.isoformat()} → {w.not_after.isoformat()}")
+
+
+def cmd_scope_sign(a: argparse.Namespace) -> int:
+    path = Path(a.engagement)
+    manifest = load_manifest(path)
+    trusted = TrustStore().get(a.key_id)
+    owner = manifest.authorization.owner.email.lower()
+    if trusted is None or trusted.owner_email != owner:
+        return _fail(f"key {a.key_id!r} is not registered to the authorizing owner {owner} in the trust store")
+    print(yaml.safe_dump(manifest.model_dump(mode="json"), sort_keys=False))
+    if not _confirm(f"You are signing the scope above as {owner}."):
+        return _fail("not signed")
+    sig = sign_manifest(manifest, load_private_key(a.key_id), a.key_id)
+    (path / SIGNATURE_FILE).write_text(yaml.safe_dump(sig.model_dump(mode="json"), sort_keys=False))
+    return _ok(f"wrote {path / SIGNATURE_FILE}")
+
+
+# -- keys ----------------------------------------------------------------------------
+
+def cmd_keys_generate(a: argparse.Namespace) -> int:
+    path, pub = generate_key(a.key_id)
+    print(f"private key: {path}  (keep it secret; never commit it)")
+    print(f"public key:  {pub}")
+    if a.trust:
+        TrustStore().add(a.key_id, pub, a.owner_email)
+        print(f"trusted locally for {a.owner_email}")
+    return 0
+
+
+def cmd_keys_trust(a: argparse.Namespace) -> int:
+    TrustStore().add(a.key_id, a.public_key, a.owner_email)
+    return _ok(f"trusted {a.key_id} for {a.owner_email}")
+
+
+# -- engagement ----------------------------------------------------------------------
+
+def cmd_engagement_new(a: argparse.Namespace) -> int:
+    if not SLUG.match(a.name):
+        return _fail("engagement id must match ^[a-z0-9][a-z0-9._-]{0,62}$")
+    src = REPO_ROOT / "engagements" / "_template"
+    dst = REPO_ROOT / "engagements" / a.name
+    if dst.exists():
+        return _fail(f"{dst} already exists")
+    shutil.copytree(src, dst)
+    now = dt.datetime.now(dt.UTC).replace(microsecond=0)
+    text = (dst / "scope.yaml").read_text()
+    text = text.replace("id: change-me ", f"id: {a.name} ")
+    text = re.sub(r"authorized_at: \S+", f"authorized_at: {now.isoformat().replace('+00:00', 'Z')}", text)
+    text = re.sub(r"not_before: \S+", f"not_before: {now.isoformat().replace('+00:00', 'Z')}", text)
+    end = now + dt.timedelta(days=30)
+    text = re.sub(r"not_after: \S+", f"not_after: {end.isoformat().replace('+00:00', 'Z')}", text)
+    (dst / "scope.yaml").write_text(text)
+    return _ok(f"created {dst}; edit scope.yaml, then have the owner run `scope sign`")
+
+
+# -- kill switch ---------------------------------------------------------------------
+
+def _sentinel(a: argparse.Namespace) -> Path:
+    return Path(a.engagement) / ks.SENTINEL if a.engagement else ks.global_sentinel()
+
+
+def cmd_kill(a: argparse.Namespace) -> int:
+    path = _sentinel(a)
+    ks.engage(path, a.reason, getpass.getuser())
+    if a.engagement:
+        AuditLog(Path(a.engagement) / "audit.log").append("killswitch.engaged", reason=a.reason, actor=getpass.getuser())
+    return _ok(f"kill switch engaged: {path}")
+
+
+def cmd_unkill(a: argparse.Namespace) -> int:
+    path = _sentinel(a)
+    if not path.exists():
+        return _ok("kill switch was not engaged")
+    if not _confirm(f"Release kill switch {path}?"):
+        return _fail("kill switch left engaged")
+    ks.release(path)
+    if a.engagement:
+        AuditLog(Path(a.engagement) / "audit.log").append("killswitch.released", actor=getpass.getuser())
+    return _ok(f"released {path}")
+
+
+def cmd_status(a: argparse.Namespace) -> int:
+    reason = ks.KillSwitch(Path(a.engagement) if a.engagement else None).engaged()
+    print(f"CW_HOME:     {cw_home()}")
+    print(f"kill switch: {'ENGAGED - ' + reason if reason else 'clear'}")
+    if a.engagement:
+        try:
+            e = load_engagement(Path(a.engagement))
+            print(f"scope:       authorized ({e.id}, mode {e.manifest.mode.value})")
+        except CerberusError as exc:
+            print(f"scope:       NOT AUTHORIZED - {exc}")
+        r = verify_log(Path(a.engagement) / "audit.log")
+        print(f"audit log:   {'intact' if r.ok else 'BROKEN - ' + str(r.error)} ({r.entries} entries)")
+    return 0
+
+
+# -- audit / models ------------------------------------------------------------------
+
+def cmd_audit_verify(a: argparse.Namespace) -> int:
+    r = verify_log(Path(a.engagement) / "audit.log")
+    if not r.ok:
+        return _fail(f"audit log tampered or corrupt after {r.entries} entries: {r.error}")
+    return _ok(f"{r.entries} entries, chain intact; head {r.head}")
+
+
+def cmd_models_check(a: argparse.Namespace) -> int:
+    cfg = load_models_config(a.config)
+    for role in sorted(cfg.roles):
+        chain = " → ".join(f"{n} ({m.provider}:{m.model})" for n, m, _ in cfg.for_role(role))
+        print(f"  {role:16} {chain}")
+    return _ok(f"{a.config}: {len(cfg.roles)} roles wired, capability requirements met")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="cerberus", description="Cerberus Warden operator CLI")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    scope = sub.add_parser("scope", help="scope manifests").add_subparsers(dest="sub", required=True)
+    s = scope.add_parser("schema", help="print/write the JSON Schema")
+    s.add_argument("--out")
+    s.set_defaults(fn=cmd_scope_schema)
+    for name, fn, hlp in (("validate", cmd_scope_validate, "schema check only"),
+                          ("verify", cmd_scope_verify, "full authorization check")):
+        s = scope.add_parser(name, help=hlp)
+        s.add_argument("engagement")
+        s.set_defaults(fn=fn)
+    s = scope.add_parser("sign", help="sign scope.yaml as the authorizing owner")
+    s.add_argument("engagement")
+    s.add_argument("--key-id", required=True)
+    s.set_defaults(fn=cmd_scope_sign)
+
+    keys = sub.add_parser("keys", help="signing keys and trust store").add_subparsers(dest="sub", required=True)
+    s = keys.add_parser("generate")
+    s.add_argument("--key-id", required=True)
+    s.add_argument("--owner-email", required=True)
+    s.add_argument("--trust", action="store_true", help="also trust it locally (owner == operator)")
+    s.set_defaults(fn=cmd_keys_generate)
+    s = keys.add_parser("trust")
+    s.add_argument("--key-id", required=True)
+    s.add_argument("--owner-email", required=True)
+    s.add_argument("--public-key", required=True)
+    s.set_defaults(fn=cmd_keys_trust)
+
+    eng = sub.add_parser("engagement").add_subparsers(dest="sub", required=True)
+    s = eng.add_parser("new")
+    s.add_argument("name")
+    s.set_defaults(fn=cmd_engagement_new)
+
+    for name, fn in (("kill", cmd_kill), ("unkill", cmd_unkill), ("status", cmd_status)):
+        s = sub.add_parser(name)
+        s.add_argument("--engagement")
+        if name == "kill":
+            s.add_argument("--reason", required=True)
+        s.set_defaults(fn=fn)
+
+    audit = sub.add_parser("audit").add_subparsers(dest="sub", required=True)
+    s = audit.add_parser("verify")
+    s.add_argument("engagement")
+    s.set_defaults(fn=cmd_audit_verify)
+
+    models = sub.add_parser("models").add_subparsers(dest="sub", required=True)
+    s = models.add_parser("check")
+    s.add_argument("--config", default=str(REPO_ROOT / "models.yaml"))
+    s.set_defaults(fn=cmd_models_check)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.fn(args)
+    except (CerberusError, ValidationError, FileNotFoundError, FileExistsError, ValueError) as exc:
+        return _fail(str(exc))

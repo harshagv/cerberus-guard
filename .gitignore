@@ -1,0 +1,29 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Secrets — signing keys live in $CW_HOME/keys, never in the repo
+*.key
+*.pem
+.env
+.env.*
+
+# Engagements hold evidence, audit logs and client data: never commit them.
+engagements/*
+!engagements/README.md
+!engagements/_template/
+!engagements/_template/**
+
+# Kill-switch sentinels
+KILL
+
+# macOS
+.DS_Store
+
+# Local trust root / keys if CW_HOME is pointed inside the repo
+.cw-home/

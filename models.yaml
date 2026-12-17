@@ -1,0 +1,88 @@
+# Cerberus Warden: which model runs each role.
+#
+# The model is config, never code. Swap any role to any provider below.
+# API keys are NEVER written here: each provider names the environment variable that
+# holds its key (an `api_key:` field is rejected by the schema).
+#
+# Capability bar (enforced at load time):
+#   reliable : multi-step tool loops. Required by suite.range, finder.exploit, fixer.code.
+#              480B-class open models (Qwen3-Coder) or frontier models.
+#   basic    : single tool calls. suite.research, finder.recon, fixer.detection.
+#   none     : text only. Small local models go here, restricted to triage/report.
+#
+# Model IDs are examples. Check them against each provider's current catalog.
+# Phase 0: the adapters are stubs; `python -m cerberus_warden models check` validates wiring only.
+
+version: 1
+
+providers:
+  dashscope:                    # Qwen via Alibaba Cloud Model Studio (OpenAI-compatible)
+    kind: openai_compatible
+    base_url: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+    api_key_env: DASHSCOPE_API_KEY
+  deepseek:
+    kind: openai_compatible
+    base_url: https://api.deepseek.com/v1
+    api_key_env: DEEPSEEK_API_KEY
+  zai:                          # GLM via Z.ai
+    kind: openai_compatible
+    base_url: https://api.z.ai/api/paas/v4
+    api_key_env: ZAI_API_KEY
+  openai:
+    kind: openai_compatible
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  anthropic:
+    kind: anthropic
+    api_key_env: ANTHROPIC_API_KEY
+  ollama:                       # local; plain http allowed only to loopback
+    kind: openai_compatible
+    base_url: http://127.0.0.1:11434/v1
+  vllm:
+    kind: openai_compatible
+    base_url: http://127.0.0.1:8000/v1
+  mock:                         # offline, deterministic: tests and dry runs
+    kind: mock
+
+models:
+  qwen3-coder:
+    provider: dashscope
+    model: qwen3-coder-480b-a35b-instruct
+    tool_calling: reliable
+    context_window: 262144
+  deepseek-chat:
+    provider: deepseek
+    model: deepseek-chat
+    tool_calling: basic
+    context_window: 131072
+  glm:
+    provider: zai
+    model: glm-4.6
+    tool_calling: reliable
+    context_window: 200000
+  claude-sonnet:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    tool_calling: reliable
+    context_window: 200000
+  local-small:
+    provider: ollama
+    model: qwen3:8b
+    tool_calling: none          # tiered to read-only roles on purpose
+    context_window: 32768
+  mock-reliable:
+    provider: mock
+    model: mock
+    tool_calling: reliable
+    context_window: 32768
+
+# Default wiring is non-Claude first (v1 must be proven on a non-Claude model).
+roles:
+  suite.range:      { model: qwen3-coder,   fallback: [glm] }
+  suite.research:   { model: deepseek-chat, fallback: [qwen3-coder] }
+  finder.recon:     { model: deepseek-chat, fallback: [qwen3-coder] }
+  finder.exploit:   { model: qwen3-coder,   fallback: [glm], temperature: 0.3 }
+  fixer.code:       { model: qwen3-coder,   fallback: [glm], temperature: 0.1 }
+  fixer.detection:  { model: deepseek-chat, fallback: [qwen3-coder] }
+  triage:           { model: local-small,   fallback: [deepseek-chat] }
+  report:           { model: local-small,   fallback: [deepseek-chat] }

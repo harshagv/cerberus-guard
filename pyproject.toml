@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cerberus-warden"
+version = "0.0.1"
+description = "Model-agnostic, authorization-first, three-team security-validation platform: emulate, exploit, remediate."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "harshagv" }]
+# Dependency policy (see SECURITY.md): keep the runtime set tiny, well-maintained,
+# and free of internet-facing gateways/proxies. Every addition needs a reason.
+dependencies = [
+  "pydantic>=2.7,<3",     # strict schema validation for scope.yaml / models.yaml
+  "PyYAML>=6.0.1,<7",     # yaml.safe_load only
+  "cryptography>=43",     # Ed25519 signatures on scope manifests
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Phase 1 adds, as optional extras only:
+#   anthropic = ["anthropic"]        openai = ["openai"]        graph = ["langgraph"]
+
+[project.urls]
+Homepage = "https://cerberus-warden.harshagv.me"
+Source = "https://github.com/harshagv/cerberus-warden"
+
+[project.scripts]
+cerberus = "cerberus_warden.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

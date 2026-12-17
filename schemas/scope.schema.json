@@ -1,0 +1,423 @@
+{
+  "$defs": {
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "criticality": {
+          "$ref": "#/$defs/Criticality",
+          "default": "medium"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "type": {
+          "$ref": "#/$defs/AssetType"
+        },
+        "value": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "value",
+        "environment"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "AssetType": {
+      "enum": [
+        "url",
+        "host",
+        "domain",
+        "ip",
+        "cidr",
+        "cloud_account",
+        "k8s_cluster",
+        "repository"
+      ],
+      "title": "AssetType",
+      "type": "string"
+    },
+    "Assets": {
+      "additionalProperties": false,
+      "properties": {
+        "in_scope": {
+          "items": {
+            "$ref": "#/$defs/Asset"
+          },
+          "minItems": 1,
+          "title": "In Scope",
+          "type": "array"
+        },
+        "out_of_scope": {
+          "items": {
+            "$ref": "#/$defs/Exclusion"
+          },
+          "title": "Out Of Scope",
+          "type": "array"
+        }
+      },
+      "required": [
+        "in_scope"
+      ],
+      "title": "Assets",
+      "type": "object"
+    },
+    "Authorization": {
+      "additionalProperties": false,
+      "properties": {
+        "authorized_at": {
+          "format": "date-time",
+          "title": "Authorized At",
+          "type": "string"
+        },
+        "owner": {
+          "$ref": "#/$defs/Person",
+          "description": "The named person who authorizes this testing and signs scope.sig."
+        },
+        "statement": {
+          "description": "Plain-language attestation that the owner has authority over the in-scope assets.",
+          "maxLength": 2000,
+          "minLength": 20,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "authorized_at",
+        "statement"
+      ],
+      "title": "Authorization",
+      "type": "object"
+    },
+    "Contacts": {
+      "additionalProperties": false,
+      "properties": {
+        "emergency": {
+          "items": {
+            "$ref": "#/$defs/Person"
+          },
+          "minItems": 1,
+          "title": "Emergency",
+          "type": "array"
+        }
+      },
+      "required": [
+        "emergency"
+      ],
+      "title": "Contacts",
+      "type": "object"
+    },
+    "Criticality": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "crown_jewel"
+      ],
+      "title": "Criticality",
+      "type": "string"
+    },
+    "DataHandling": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_real_data_exfiltration": {
+          "const": false,
+          "default": false,
+          "description": "Always off.",
+          "title": "Allow Real Data Exfiltration",
+          "type": "boolean"
+        },
+        "raw_evidence_retention_days": {
+          "default": 30,
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Raw Evidence Retention Days",
+          "type": "integer"
+        },
+        "redact_pii": {
+          "const": true,
+          "default": true,
+          "description": "Always on. Shared output is redacted.",
+          "title": "Redact Pii",
+          "type": "boolean"
+        }
+      },
+      "title": "DataHandling",
+      "type": "object"
+    },
+    "EngagementInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "client": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Client",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "client"
+      ],
+      "title": "EngagementInfo",
+      "type": "object"
+    },
+    "Environment": {
+      "enum": [
+        "emulator",
+        "live"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "Exclusion": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/AssetType"
+        },
+        "value": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value",
+        "reason"
+      ],
+      "title": "Exclusion",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_concurrency": {
+          "default": 2,
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Max Concurrency",
+          "type": "integer"
+        },
+        "max_requests_per_second": {
+          "default": 5.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Max Requests Per Second",
+          "type": "number"
+        },
+        "max_total_requests": {
+          "default": 10000,
+          "maximum": 10000000,
+          "minimum": 1,
+          "title": "Max Total Requests",
+          "type": "integer"
+        },
+        "request_timeout_seconds": {
+          "default": 30.0,
+          "exclusiveMinimum": 0,
+          "maximum": 300,
+          "title": "Request Timeout Seconds",
+          "type": "number"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "Mode": {
+      "description": "Ceiling on what any action in the engagement may do.",
+      "enum": [
+        "passive",
+        "active-safe",
+        "active-destructive"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "Person": {
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "title": "Email",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        }
+      },
+      "required": [
+        "name",
+        "email"
+      ],
+      "title": "Person",
+      "type": "object"
+    },
+    "Techniques": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "items": {
+            "pattern": "^[a-z0-9*][a-z0-9_.*-]{0,99}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed",
+          "type": "array"
+        },
+        "denied": {
+          "items": {
+            "pattern": "^[a-z0-9*][a-z0-9_.*-]{0,99}$",
+            "type": "string"
+          },
+          "title": "Denied",
+          "type": "array"
+        }
+      },
+      "required": [
+        "allowed"
+      ],
+      "title": "Techniques",
+      "type": "object"
+    },
+    "Window": {
+      "additionalProperties": false,
+      "properties": {
+        "not_after": {
+          "format": "date-time",
+          "title": "Not After",
+          "type": "string"
+        },
+        "not_before": {
+          "format": "date-time",
+          "title": "Not Before",
+          "type": "string"
+        }
+      },
+      "required": [
+        "not_before",
+        "not_after"
+      ],
+      "title": "Window",
+      "type": "object"
+    }
+  },
+  "$id": "https://cerberus-warden.harshagv.me/schemas/scope.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Signed rules of engagement. Lives at engagements/<id>/scope.yaml.",
+  "properties": {
+    "api_version": {
+      "const": "cerberus-warden/v1",
+      "title": "Api Version",
+      "type": "string"
+    },
+    "assets": {
+      "$ref": "#/$defs/Assets"
+    },
+    "authorization": {
+      "$ref": "#/$defs/Authorization"
+    },
+    "contacts": {
+      "$ref": "#/$defs/Contacts"
+    },
+    "data_handling": {
+      "$ref": "#/$defs/DataHandling"
+    },
+    "engagement": {
+      "$ref": "#/$defs/EngagementInfo"
+    },
+    "kind": {
+      "const": "ScopeManifest",
+      "title": "Kind",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "mode": {
+      "$ref": "#/$defs/Mode"
+    },
+    "techniques": {
+      "$ref": "#/$defs/Techniques"
+    },
+    "window": {
+      "$ref": "#/$defs/Window"
+    }
+  },
+  "required": [
+    "api_version",
+    "kind",
+    "engagement",
+    "authorization",
+    "window",
+    "mode",
+    "assets",
+    "techniques",
+    "contacts"
+  ],
+  "title": "ScopeManifest",
+  "type": "object"
+}

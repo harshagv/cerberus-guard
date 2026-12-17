@@ -1,0 +1,70 @@
+# Rules of engagement. Schema: schemas/scope.schema.json. Guide: AUTHORIZATION.md
+#
+# This is a TEMPLATE and will never run. Create a real engagement with
+#   python -m cerberus_warden engagement new <id>
+# then edit it, have the authorizing owner sign it, and verify:
+#   python -m cerberus_warden scope sign engagements/<id> --key-id <owner-key>
+#   python -m cerberus_warden scope verify engagements/<id>
+# Any edit after signing invalidates scope.sig.
+
+api_version: cerberus-warden/v1
+kind: ScopeManifest
+
+engagement:
+  id: change-me                     # must equal the folder name (set by `engagement new`)
+  name: Bundled emulator range
+  client: Example Corp
+
+authorization:
+  owner:                            # the person who signs scope.sig
+    name: Jane Owner
+    email: jane.owner@example.com
+    role: CISO
+  authorized_at: 2026-12-17T00:00:00Z
+  statement: >-
+    I own or am authorized to approve security testing of every in-scope asset
+    below, within the stated window, techniques, and limits.
+
+window:                             # UTC; rechecked on every action
+  not_before: 2026-12-17T00:00:00Z
+  not_after: 2027-01-17T00:00:00Z
+
+mode: active-safe                   # passive | active-safe | active-destructive
+
+assets:
+  in_scope:
+    - id: web-range
+      type: url                     # url | host | domain | ip | cidr | cloud_account | k8s_cluster | repository
+      value: http://127.0.0.1:3000/
+      environment: emulator         # emulator assets must be local/private
+      criticality: high             # low | medium | high | crown_jewel
+    - id: api-range
+      type: url
+      value: http://api.cerberus.test:8080/
+      environment: emulator
+      criticality: crown_jewel
+  out_of_scope:
+    - type: url
+      value: http://127.0.0.1:3000/admin/billing
+      reason: Payment flow is excluded from this engagement
+
+techniques:
+  allowed: ["recon.*", "web.*", "api.*"]
+  denied: ["web.ssrf.cloud-metadata"]
+  # dos.*, persistence.*, exfiltration.* are prohibited by code regardless.
+
+limits:
+  max_requests_per_second: 5
+  max_concurrency: 2
+  max_total_requests: 10000
+  request_timeout_seconds: 30
+
+data_handling:
+  redact_pii: true                  # constant
+  allow_real_data_exfiltration: false   # constant
+  raw_evidence_retention_days: 30
+
+contacts:
+  emergency:
+    - name: Jane Owner
+      email: jane.owner@example.com
