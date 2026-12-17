@@ -12,13 +12,13 @@ It runs on any capable LLM (Qwen, DeepSeek, GLM, OpenAI, Claude, or local models
 Ollama/vLLM) through a thin in-process provider adapter. An optional Claude Code profile
 is one frontend, not the foundation.
 
-## Status: Phase 0 (safety spine)
+## Status: Phase 1 (model-agnostic core)
 
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Safety spine, repo scaffold, stub model layer | **done** |
-| 1 | Provider adapters, LangGraph skeleton, skill router, Think/Hunt/Perimeter/Ship skills | next |
-| 2 | Emulator ranges (web, API, identity, cloud-IaC, K8s, LLM app) | |
+| 1 | Provider adapters, graph skeleton, skill router, Think/Hunt/Perimeter/Ship skills | **done** |
+| 2 | Emulator ranges (web, API, identity, cloud-IaC, K8s, LLM app) | next |
 | 3 | Orchestrator + three teams, findings ledger, continuous loop | |
 | 4 | FP gate, 7-Question Gate, repro harness, ATT&CK/D3FEND, detections, scorecard | |
 | 5 | Research engine, Claude Code profile, CI, site | |
@@ -69,8 +69,24 @@ Edit `engagements/demo/scope.yaml` (set the owner to `you@example.com`), then si
 .venv/bin/cerberus scope verify engagements/demo
 ```
 
+Explore the skill library and the topic-based router:
+
+```bash
+.venv/bin/cerberus skills list
+```
+
+```bash
+.venv/bin/cerberus skills match "the orders API leaks other tenants' records" --asset-type api
+```
+
 Other commands: `cerberus kill [--engagement DIR] --reason ...`, `cerberus status`,
 `cerberus audit verify DIR`, `cerberus scope schema`.
+
+Provider SDKs are optional extras, imported only when a real model is called:
+
+```bash
+.venv/bin/pip install -e '.[openai]'    # Qwen/DashScope, DeepSeek, GLM, vLLM, Ollama
+```
 
 ## Layout
 
@@ -79,12 +95,15 @@ src/cerberus_warden/
   governance/      scope schema, signing, scope guard, audit log, kill switch,
                    approvals, rate limits, redaction, untrusted-content wrapper,
                    and the ControlPlane that composes them
-  models/          models.yaml config + provider adapter (Phase 0: mock + stubs)
+  models/          models.yaml config + provider adapter (mock, Anthropic, OpenAI-compatible)
+  skills/          skill schema, frontmatter loader, topic-based router
+  orchestration/   LangGraph-shaped graph engine, run state + findings ledger, three-team loop
   cli.py
 schemas/scope.schema.json   generated from the pydantic model
 models.yaml                 role → model wiring
+skills/<layer>/<id>/SKILL.md  provider-neutral skills (think/hunt/perimeter/ship authored)
 engagements/_template/      scope.yaml + findings/ evidence/ fixes/ reports/
-skills/ emulator/ research/ rules/ scorecard/   (filled in Phases 1–5)
+emulator/ research/ rules/ scorecard/   (filled in Phases 2–5)
 profiles/claude-code/       optional Claude Code frontend (Phase 5)
 ```
 

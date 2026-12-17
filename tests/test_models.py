@@ -12,6 +12,7 @@ from cerberus_warden.models import (
     ModelGateway,
     ModelsConfig,
     ProviderError,
+    ToolCall,
     ToolSpec,
     load_models_config,
 )
@@ -124,12 +125,111 @@ def test_gateway_falls_back_on_retryable_error():
     assert gw.complete("fixer.code", ChatRequest((Message("user", "x"),))).message.content.startswith("[mock]")
 
 
-def test_real_providers_are_phase1_stubs():
+def test_real_providers_need_their_sdk_installed(monkeypatch):
+    """Without the optional SDK, a real provider fails with a clear, non-retryable error
+    (it must not fall through to a mock or silently succeed)."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "x")
     cfg = load_models_config(ROOT / "models.yaml")
-    for name in ("anthropic", "dashscope"):
+    for name, missing in (("anthropic", "anthropic"), ("dashscope", "openai")):
+        try:
+            __import__(missing)
+            continue  # SDK is installed in this environment; nothing to assert
+        except ImportError:
+            pass
         provider = build_provider(cfg.providers[name])
-        with pytest.raises(NotImplementedError):
+        with pytest.raises(ProviderError) as ei:
             provider.complete(cfg.models["qwen3-coder"], ChatRequest((Message("user", "x"),)))
+        assert "not installed" in str(ei.value) and not ei.value.retryable
+
+
+def test_anthropic_translation_roundtrip():
+    """The neutral shape maps onto the Anthropic SDK call and its response maps back,
+    without requiring the real SDK (a fake client stands in)."""
+    from cerberus_warden.models.adapter import AnthropicProvider
+    from cerberus_warden.models.config import ProviderConfig
+
+    captured = {}
+
+    class FakeBlock:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class FakeResp:
+        content = [FakeBlock(type="text", text="hi "), FakeBlock(type="tool_use", id="t1", name="http.request", input={"url": "x"})]
+        stop_reason = "tool_use"
+        usage = FakeBlock(input_tokens=5, output_tokens=7)
+
+    class FakeMessages:
+        def create(self, **kw):
+            captured.update(kw)
+            return FakeResp()
+
+    p = AnthropicProvider(ProviderConfig(kind="anthropic", api_key_env="ANTHROPIC_API_KEY"))
+    p._client = type("C", (), {"messages": FakeMessages()})()
+    req = ChatRequest((
+        Message("system", "be careful"),
+        Message("user", "test the login"),
+        Message("assistant", "", (ToolCall("t0", "http.request", {"url": "a"}),)),
+        Message("tool", "200 OK", tool_call_id="t0"),
+    ), tools=(ToolSpec("http.request", "send", {"type": "object"}),))
+    resp = p.complete(ModelsConfig.model_validate(repo_config()).models["claude-sonnet"], req)
+    assert captured["system"] == "be careful"
+    assert captured["messages"][0]["role"] == "user"
+    assert captured["messages"][1]["content"][0]["type"] == "tool_use"
+    assert captured["messages"][2]["content"][0]["type"] == "tool_result"
+    assert captured["tools"][0]["name"] == "http.request"
+    assert resp.stop_reason == "tool_use"
+    assert resp.message.content == "hi " and resp.message.tool_calls[0].name == "http.request"
+    assert resp.usage.output_tokens == 7
+
+
+def test_openai_translation_roundtrip():
+    from cerberus_warden.models.adapter import OpenAICompatibleProvider
+    from cerberus_warden.models.config import ProviderConfig
+
+    captured = {}
+
+    class FakeFn:
+        def __init__(self, name, arguments):
+            self.name, self.arguments = name, arguments
+
+    class FakeTC:
+        def __init__(self):
+            self.id, self.type, self.function = "c1", "function", FakeFn("http.request", '{"url": "x"}')
+
+    class FakeMsg:
+        content = None
+        tool_calls = [FakeTC()]
+
+    class FakeChoice:
+        message = FakeMsg()
+        finish_reason = "tool_calls"
+
+    class FakeResp:
+        choices = [FakeChoice()]
+        usage = type("U", (), {"prompt_tokens": 3, "completion_tokens": 4})()
+
+    class FakeCompletions:
+        def create(self, **kw):
+            captured.update(kw)
+            return FakeResp()
+
+    p = OpenAICompatibleProvider(ProviderConfig(kind="openai_compatible", base_url="https://api.deepseek.com/v1", api_key_env="DEEPSEEK_API_KEY"))
+    p._client = type("C", (), {"chat": type("Ch", (), {"completions": FakeCompletions()})()})()
+    req = ChatRequest((
+        Message("user", "go"),
+        Message("assistant", "", (ToolCall("c0", "http.request", {"url": "a"}),)),
+        Message("tool", "body", tool_call_id="c0"),
+    ), tools=(ToolSpec("http.request", "send", {"type": "object"}),))
+    import os
+    os.environ["DEEPSEEK_API_KEY"] = "k"
+    resp = p.complete(ModelsConfig.model_validate(repo_config()).models["deepseek-chat"], req)
+    assert captured["messages"][1]["tool_calls"][0]["function"]["name"] == "http.request"
+    assert captured["messages"][2]["role"] == "tool"
+    assert captured["tools"][0]["type"] == "function"
+    assert resp.stop_reason == "tool_use" and resp.message.tool_calls[0].arguments == {"url": "x"}
+    assert resp.usage.input_tokens == 3
 
 
 def test_api_key_comes_only_from_env(monkeypatch):

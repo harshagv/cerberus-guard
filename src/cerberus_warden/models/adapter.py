@@ -12,6 +12,7 @@ control plane's job (governance.ControlPlane.execute), never the adapter's.
 
 from __future__ import annotations
 
+import json
 import os
 from collections import deque
 from collections.abc import Iterable, Mapping
@@ -105,25 +106,164 @@ class MockProvider:
         return ChatResponse(nxt, "tool_use" if nxt.tool_calls else "end", model.model)
 
 
+def _require(module: str, extra: str):
+    """Import an optional provider SDK, or raise a clear, retryable-free ProviderError."""
+    try:
+        return __import__(module)
+    except ImportError as exc:
+        raise ProviderError(
+            f"the {module!r} SDK is not installed; run `pip install 'cerberus-warden[{extra}]'`"
+        ) from exc
+
+
+def _retryable(exc: Exception) -> bool:
+    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    if isinstance(status, int):
+        return status == 429 or status >= 500
+    name = type(exc).__name__.lower()
+    return any(s in name for s in ("timeout", "connection", "ratelimit", "apiconnection", "internalserver"))
+
+
 class AnthropicProvider:
-    """Anthropic Messages API via the official `anthropic` SDK (Phase 1)."""
+    """Anthropic Messages API via the official `anthropic` SDK."""
 
     def __init__(self, cfg: ProviderConfig):
         self.cfg = cfg
+        self._client = None
+
+    def _client_for(self):
+        if self._client is None:
+            anthropic = _require("anthropic", "anthropic")
+            kwargs: dict[str, Any] = {"api_key": api_key(self.cfg), "timeout": self.cfg.timeout_seconds}
+            if self.cfg.base_url:
+                kwargs["base_url"] = self.cfg.base_url
+            self._client = anthropic.Anthropic(**kwargs)
+        return self._client
 
     def complete(self, model: ModelConfig, request: ChatRequest) -> ChatResponse:
-        raise NotImplementedError("AnthropicProvider lands in Phase 1")
+        system, messages = _to_anthropic_messages(request.messages)
+        tools = [{"name": t.name, "description": t.description, "input_schema": dict(t.parameters)}
+                 for t in request.tools]
+        try:
+            client = self._client_for()
+            resp = client.messages.create(
+                model=model.model,
+                max_tokens=request.max_tokens or model.max_output_tokens,
+                temperature=request.temperature,
+                system=system or None,
+                messages=messages,
+                tools=tools or None,
+            )
+        except ProviderError:
+            raise
+        except Exception as exc:
+            raise ProviderError(f"anthropic call failed: {exc}", retryable=_retryable(exc)) from exc
+        return _from_anthropic(resp, model.model)
 
 
 class OpenAICompatibleProvider:
     """Any OpenAI-compatible chat-completions endpoint via the official `openai` SDK
-    with a custom base_url: Qwen/DashScope, DeepSeek, GLM, OpenAI, vLLM, Ollama (Phase 1)."""
+    with a custom base_url: Qwen/DashScope, DeepSeek, GLM, OpenAI, vLLM, Ollama."""
 
     def __init__(self, cfg: ProviderConfig):
         self.cfg = cfg
+        self._client = None
+
+    def _client_for(self):
+        if self._client is None:
+            openai = _require("openai", "openai")
+            # Local servers (Ollama/vLLM) accept any key; the SDK still requires a non-empty string.
+            self._client = openai.OpenAI(
+                api_key=api_key(self.cfg) or "not-needed",
+                base_url=self.cfg.base_url,
+                timeout=self.cfg.timeout_seconds,
+            )
+        return self._client
 
     def complete(self, model: ModelConfig, request: ChatRequest) -> ChatResponse:
-        raise NotImplementedError("OpenAICompatibleProvider lands in Phase 1")
+        tools = [{"type": "function", "function": {"name": t.name, "description": t.description,
+                                                   "parameters": dict(t.parameters)}} for t in request.tools]
+        try:
+            client = self._client_for()
+            resp = client.chat.completions.create(
+                model=model.model,
+                messages=_to_openai_messages(request.messages),
+                temperature=request.temperature,
+                max_tokens=request.max_tokens or model.max_output_tokens,
+                tools=tools or None,
+            )
+        except ProviderError:
+            raise
+        except Exception as exc:
+            raise ProviderError(f"openai-compatible call failed: {exc}", retryable=_retryable(exc)) from exc
+        return _from_openai(resp, model.model)
+
+
+# -- translation between the neutral shape and each provider -----------------------------
+
+def _to_anthropic_messages(messages: tuple[Message, ...]) -> tuple[str, list[dict[str, Any]]]:
+    system_parts: list[str] = []
+    out: list[dict[str, Any]] = []
+    for m in messages:
+        if m.role == "system":
+            system_parts.append(m.content)
+        elif m.role == "tool":
+            out.append({"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": m.tool_call_id, "content": m.content}]})
+        elif m.role == "assistant" and m.tool_calls:
+            blocks: list[dict[str, Any]] = []
+            if m.content:
+                blocks.append({"type": "text", "text": m.content})
+            blocks += [{"type": "tool_use", "id": tc.id, "name": tc.name, "input": dict(tc.arguments)}
+                       for tc in m.tool_calls]
+            out.append({"role": "assistant", "content": blocks})
+        else:
+            out.append({"role": m.role, "content": m.content})
+    return "\n\n".join(p for p in system_parts if p), out
+
+
+def _from_anthropic(resp: Any, model: str) -> ChatResponse:
+    text_parts, calls = [], []
+    for block in resp.content:
+        if block.type == "text":
+            text_parts.append(block.text)
+        elif block.type == "tool_use":
+            calls.append(ToolCall(id=block.id, name=block.name, arguments=dict(block.input)))
+    stop = {"end_turn": "end", "stop_sequence": "end", "tool_use": "tool_use", "max_tokens": "max_tokens"}.get(
+        resp.stop_reason, "end")
+    usage = Usage(getattr(resp.usage, "input_tokens", 0), getattr(resp.usage, "output_tokens", 0))
+    return ChatResponse(Message("assistant", "".join(text_parts), tuple(calls)), stop, model, usage)
+
+
+def _to_openai_messages(messages: tuple[Message, ...]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for m in messages:
+        if m.role == "tool":
+            out.append({"role": "tool", "tool_call_id": m.tool_call_id, "content": m.content})
+        elif m.role == "assistant" and m.tool_calls:
+            out.append({"role": "assistant", "content": m.content or None,
+                        "tool_calls": [{"id": tc.id, "type": "function",
+                                        "function": {"name": tc.name, "arguments": json.dumps(dict(tc.arguments))}}
+                                       for tc in m.tool_calls]})
+        else:
+            out.append({"role": m.role, "content": m.content})
+    return out
+
+
+def _from_openai(resp: Any, model: str) -> ChatResponse:
+    choice = resp.choices[0]
+    msg = choice.message
+    calls = []
+    for tc in (msg.tool_calls or []):
+        try:
+            args = json.loads(tc.function.arguments or "{}")
+        except json.JSONDecodeError:
+            args = {"_raw": tc.function.arguments}
+        calls.append(ToolCall(id=tc.id, name=tc.function.name, arguments=args))
+    stop = "tool_use" if calls else {"length": "max_tokens"}.get(choice.finish_reason, "end")
+    u = getattr(resp, "usage", None)
+    usage = Usage(getattr(u, "prompt_tokens", 0), getattr(u, "completion_tokens", 0)) if u else Usage()
+    return ChatResponse(Message("assistant", msg.content or "", tuple(calls)), stop, model, usage)
 
 
 _KINDS: dict[str, type] = {

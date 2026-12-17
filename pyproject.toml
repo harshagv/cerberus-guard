@@ -20,8 +20,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-# Phase 1 adds, as optional extras only:
-#   anthropic = ["anthropic"]        openai = ["openai"]        graph = ["langgraph"]
+# Provider SDKs are optional extras, imported lazily. The core never requires them,
+# and there is no gateway/proxy in the runtime (see SECURITY.md).
+anthropic = ["anthropic>=0.40"]
+openai = ["openai>=1.40"]            # every OpenAI-compatible endpoint: Qwen, DeepSeek, GLM, vLLM, Ollama
+graph = ["langgraph>=0.2"]           # optional orchestration backend; a pure-Python fallback ships in-tree
+all = ["anthropic>=0.40", "openai>=1.40", "langgraph>=0.2"]
 
 [project.urls]
 Homepage = "https://cerberus-warden.harshagv.me"

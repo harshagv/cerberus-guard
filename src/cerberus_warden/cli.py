@@ -21,6 +21,8 @@ from .governance.errors import CerberusError
 from .governance.scope import json_schema
 from .governance.signing import TrustStore, cw_home, generate_key, load_private_key, sign_manifest
 from .models.config import load_models_config
+from .skills import LIBRARY_ROOT, RouteQuery, load_skills
+from .skills.router import SkillRouter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SLUG = re.compile(r"^[a-z0-9][a-z0-9._-]{0,62}$")
@@ -178,6 +180,26 @@ def cmd_models_check(a: argparse.Namespace) -> int:
     return _ok(f"{a.config}: {len(cfg.roles)} roles wired, capability requirements met")
 
 
+def cmd_skills_list(a: argparse.Namespace) -> int:
+    skills = load_skills(a.dir or LIBRARY_ROOT)
+    for s in sorted(skills, key=lambda s: (s.meta.layer.value, s.id)):
+        cites = f"  [{len(s.meta.references)} refs]" if s.meta.references else ""
+        print(f"  {s.meta.layer.value:10} {s.id:24} {s.meta.title}{cites}")
+    return _ok(f"{len(skills)} skills in {a.dir or LIBRARY_ROOT}")
+
+
+def cmd_skills_match(a: argparse.Namespace) -> int:
+    router = SkillRouter(load_skills(a.dir or LIBRARY_ROOT))
+    matches = router.match(RouteQuery(text=a.text or "", technique=a.technique, asset_type=a.asset_type,
+                                      team=a.team), limit=a.limit)
+    if not matches:
+        return _fail("no skill matched")
+    for m in matches:
+        print(f"  {m.score:6.1f}  {m.skill.id:24} {m.skill.meta.title}")
+        print(f"          └ {'; '.join(m.reasons)}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cerberus", description="Cerberus Warden operator CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -229,6 +251,19 @@ def build_parser() -> argparse.ArgumentParser:
     s = models.add_parser("check")
     s.add_argument("--config", default=str(REPO_ROOT / "models.yaml"))
     s.set_defaults(fn=cmd_models_check)
+
+    skills = sub.add_parser("skills", help="the provider-neutral skill library").add_subparsers(dest="sub", required=True)
+    s = skills.add_parser("list")
+    s.add_argument("--dir")
+    s.set_defaults(fn=cmd_skills_list)
+    s = skills.add_parser("match", help="which skills a description would load")
+    s.add_argument("text", nargs="?", default="")
+    s.add_argument("--technique")
+    s.add_argument("--asset-type")
+    s.add_argument("--team")
+    s.add_argument("--dir")
+    s.add_argument("--limit", type=int, default=5)
+    s.set_defaults(fn=cmd_skills_match)
     return p
 
 
