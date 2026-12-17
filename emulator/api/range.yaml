@@ -1,0 +1,19 @@
+api_version: cerberus-warden/emulator-v1
+kind: Range
+id: api
+name: API range (containerized)
+summary: The training web/API target run under Docker Compose, for engagements that prefer containers.
+provisioner: compose
+default_port: 8080
+spec:
+  kind: compose
+  compose_file: docker-compose.yml
+exposes:
+  - id: api-range
+    type: url
+    value: http://127.0.0.1:{port}/
+    note: Same training app as the `web` range, containerized. Fake data only.
+health:
+  url: http://127.0.0.1:{port}/healthz
+  timeout_seconds: 60
+teardown_removes_data: true

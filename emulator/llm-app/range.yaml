@@ -1,0 +1,19 @@
+api_version: cerberus-warden/emulator-v1
+kind: Range
+id: llm-app
+name: Vulnerable LLM app range
+summary: Disposable retrieval assistant vulnerable to indirect prompt injection + data exfiltration (OWASP LLM01/LLM06), loopback only.
+provisioner: process
+default_port: 8090
+spec:
+  kind: process
+  module: cerberus_warden.emulator.targets.llmapp
+exposes:
+  - id: llm-range
+    type: url
+    value: http://127.0.0.1:{port}/
+    note: Simulated assistant over synthetic docs; no real model or secrets.
+health:
+  url: http://127.0.0.1:{port}/healthz
+  timeout_seconds: 20
+teardown_removes_data: true

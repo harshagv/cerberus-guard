@@ -1,0 +1,22 @@
+api_version: cerberus-warden/emulator-v1
+kind: Range
+id: cloud-iac
+name: Cloud / IaC range (Terraform + LocalStack)
+summary: Deliberately-insecure Terraform applied against LocalStack, for authorized cloud-misconfig testing. No real cloud account.
+provisioner: terraform
+spec:
+  kind: terraform
+  working_dir: .
+exposes:
+  - id: localstack
+    type: url
+    value: http://127.0.0.1:4566/
+    note: LocalStack edge endpoint. No real AWS credentials or account.
+  - id: demo-cloud-account
+    type: cloud_account
+    value: "000000000000"
+    note: LocalStack's fixed demo account id.
+health:
+  url: http://127.0.0.1:4566/_localstack/health
+  timeout_seconds: 60
+teardown_removes_data: true

@@ -1,0 +1,12 @@
+# Mock OIDC/SAML identity provider for authorized identity-chain testing.
+# Replace <mock-idp-image> with your chosen mock IdP (e.g. a Dex or mock-oauth2-server
+# build) pinned by digest. It must bind to loopback only and issue tokens for synthetic
+# test users with a deliberately weak policy (no MFA, long token lifetimes) so the finder
+# team can exercise `perimeter.identity`.
+services:
+  idp:
+    image: <mock-idp-image>            # pin by digest; serves synthetic users only
+    command: ["--issuer", "http://127.0.0.1:8081"]
+    ports:
+      - "127.0.0.1:8081:8081"          # loopback only — never 0.0.0.0
+    restart: "no"

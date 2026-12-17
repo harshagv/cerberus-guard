@@ -12,14 +12,14 @@ It runs on any capable LLM (Qwen, DeepSeek, GLM, OpenAI, Claude, or local models
 Ollama/vLLM) through a thin in-process provider adapter. An optional Claude Code profile
 is one frontend, not the foundation.
 
-## Status: Phase 1 (model-agnostic core)
+## Status: Phase 2 (the emulator)
 
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Safety spine, repo scaffold, stub model layer | **done** |
 | 1 | Provider adapters, graph skeleton, skill router, Think/Hunt/Perimeter/Ship skills | **done** |
-| 2 | Emulator ranges (web, API, identity, cloud-IaC, K8s, LLM app) | next |
-| 3 | Orchestrator + three teams, findings ledger, continuous loop | |
+| 2 | Emulator ranges (web, API, identity, cloud-IaC, K8s, LLM app), one-command up/down | **done** |
+| 3 | Orchestrator + three teams, findings ledger, continuous loop | next |
 | 4 | FP gate, 7-Question Gate, repro harness, ATT&CK/D3FEND, detections, scorecard | |
 | 5 | Research engine, Claude Code profile, CI, site | |
 
@@ -88,6 +88,22 @@ Provider SDKs are optional extras, imported only when a real model is called:
 .venv/bin/pip install -e '.[openai]'    # Qwen/DashScope, DeepSeek, GLM, vLLM, Ollama
 ```
 
+Stand up a disposable, loopback-only range (the `web` and `llm-app` ranges need only Python):
+
+```bash
+.venv/bin/cerberus emulate up web
+```
+
+```bash
+.venv/bin/cerberus emulate status web
+```
+
+```bash
+.venv/bin/cerberus emulate down web
+```
+
+See [emulator/README.md](emulator/README.md) for all six ranges and their provisioners.
+
 ## Layout
 
 ```
@@ -98,12 +114,14 @@ src/cerberus_warden/
   models/          models.yaml config + provider adapter (mock, Anthropic, OpenAI-compatible)
   skills/          skill schema, frontmatter loader, topic-based router
   orchestration/   LangGraph-shaped graph engine, run state + findings ledger, three-team loop
+  emulator/        range schema (loopback-enforced), provisioners, bundled vulnerable targets
   cli.py
 schemas/scope.schema.json   generated from the pydantic model
 models.yaml                 role → model wiring
 skills/<layer>/<id>/SKILL.md  provider-neutral skills (think/hunt/perimeter/ship authored)
+emulator/<id>/range.yaml      disposable ranges (web, api, identity, cloud-iac, k8s, llm-app)
 engagements/_template/      scope.yaml + findings/ evidence/ fixes/ reports/
-emulator/ research/ rules/ scorecard/   (filled in Phases 2–5)
+research/ rules/ scorecard/   (filled in Phases 3–5)
 profiles/claude-code/       optional Claude Code frontend (Phase 5)
 ```
 

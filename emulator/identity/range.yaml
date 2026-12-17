@@ -1,0 +1,22 @@
+api_version: cerberus-warden/emulator-v1
+kind: Range
+id: identity
+name: Identity range (mock OIDC/SAML IdP)
+summary: A disposable mock identity provider with deliberately weak policy, for authorized identity-chain testing. Loopback only.
+provisioner: compose
+default_port: 8081
+spec:
+  kind: compose
+  compose_file: docker-compose.yml
+exposes:
+  - id: idp-range
+    type: url
+    value: http://127.0.0.1:{port}/
+    note: Mock IdP. Issues tokens for synthetic test users only.
+  - id: idp-oidc-config
+    type: url
+    value: http://127.0.0.1:{port}/.well-known/openid-configuration
+health:
+  url: http://127.0.0.1:{port}/healthz
+  timeout_seconds: 60
+teardown_removes_data: true

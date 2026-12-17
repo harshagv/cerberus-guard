@@ -1,0 +1,19 @@
+api_version: cerberus-warden/emulator-v1
+kind: Range
+id: web
+name: Web + API training range
+summary: Disposable, deliberately-vulnerable web/API app (BOLA, SQLi, reflected XSS) on loopback.
+provisioner: process
+default_port: 3000
+spec:
+  kind: process
+  module: cerberus_warden.emulator.targets.webapp
+exposes:
+  - id: web-range
+    type: url
+    value: http://127.0.0.1:{port}/
+    note: Serves fake data only. Never a real application.
+health:
+  url: http://127.0.0.1:{port}/healthz
+  timeout_seconds: 20
+teardown_removes_data: true

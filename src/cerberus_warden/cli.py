@@ -20,6 +20,8 @@ from .governance.engagement import SIGNATURE_FILE, load_engagement, load_manifes
 from .governance.errors import CerberusError
 from .governance.scope import json_schema
 from .governance.signing import TrustStore, cw_home, generate_key, load_private_key, sign_manifest
+from . import emulator
+from .emulator.ranges import RangeLoadError, discover
 from .models.config import load_models_config
 from .skills import LIBRARY_ROOT, RouteQuery, load_skills
 from .skills.router import SkillRouter
@@ -200,6 +202,55 @@ def cmd_skills_match(a: argparse.Namespace) -> int:
     return 0
 
 
+def _print_handle(h) -> None:
+    print(f"  range:   {h.range_id} ({h.provisioner})")
+    print(f"  status:  {h.status}" + (f" — {h.message}" if h.message else ""))
+    if h.port:
+        print(f"  port:    {h.port}")
+    for a in h.assets:
+        print(f"  asset:   {a['id']}  {a['value']}")
+
+
+def cmd_emulate_list(a: argparse.Namespace) -> int:
+    try:
+        ranges = discover()
+    except RangeLoadError as exc:
+        return _fail(str(exc))
+    for m in ranges:
+        runs = "runs out of the box" if m.provisioner.value == "process" else f"needs {m.provisioner.value}"
+        print(f"  {m.id:12} {m.provisioner.value:10} {m.name}  ({runs})")
+    return _ok(f"{len(ranges)} ranges")
+
+
+def cmd_emulate_up(a: argparse.Namespace) -> int:
+    h = emulator.up(a.range, port=a.port)
+    _print_handle(h)
+    if h.status != "running":
+        return _fail(f"range {a.range} did not come up: {h.message}")
+    return _ok(f"{a.range} is up")
+
+
+def cmd_emulate_status(a: argparse.Namespace) -> int:
+    if a.range:
+        h = emulator.status(a.range)
+        if h is None:
+            return _fail(f"{a.range} is not running")
+        _print_handle(h)
+        return 0
+    handles = emulator.running()
+    if not handles:
+        return _ok("no ranges running")
+    for h in handles:
+        print(f"  {h.range_id:12} {h.status:10} {h.provisioner}")
+    return 0
+
+
+def cmd_emulate_down(a: argparse.Namespace) -> int:
+    if emulator.down(a.range):
+        return _ok(f"{a.range} torn down (data removed)")
+    return _ok(f"{a.range} was not running")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cerberus", description="Cerberus Warden operator CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -264,6 +315,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dir")
     s.add_argument("--limit", type=int, default=5)
     s.set_defaults(fn=cmd_skills_match)
+
+    emu = sub.add_parser("emulate", help="disposable emulator ranges").add_subparsers(dest="sub", required=True)
+    emu.add_parser("list").set_defaults(fn=cmd_emulate_list)
+    s = emu.add_parser("up")
+    s.add_argument("range")
+    s.add_argument("--port", type=int)
+    s.set_defaults(fn=cmd_emulate_up)
+    s = emu.add_parser("status")
+    s.add_argument("range", nargs="?")
+    s.set_defaults(fn=cmd_emulate_status)
+    s = emu.add_parser("down")
+    s.add_argument("range")
+    s.set_defaults(fn=cmd_emulate_down)
     return p
 
 
@@ -271,5 +335,5 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.fn(args)
-    except (CerberusError, ValidationError, FileNotFoundError, FileExistsError, ValueError) as exc:
+    except (CerberusError, ValidationError, RangeLoadError, FileNotFoundError, FileExistsError, ValueError) as exc:
         return _fail(str(exc))

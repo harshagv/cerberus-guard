@@ -1,0 +1,22 @@
+api_version: cerberus-warden/emulator-v1
+kind: Range
+id: k8s
+name: Kubernetes range (kind)
+summary: A disposable kind cluster with a deliberately over-privileged workload, for authorized container-escape path testing.
+provisioner: kind
+spec:
+  kind: kind
+  cluster_config: kind-config.yaml
+  manifests:
+    - privileged-pod.yaml
+exposes:
+  - id: kind-cluster
+    type: k8s_cluster
+    value: cerberus-k8s
+    note: Local kind cluster; API server bound to loopback by kind.
+  - id: kind-apiserver
+    type: url
+    value: https://127.0.0.1:6443/
+health:
+  timeout_seconds: 120
+teardown_removes_data: true
