@@ -68,6 +68,9 @@ class RangeHandler(BaseHTTPRequestHandler):
     def _json(self, code: int, obj) -> None:
         self._send(code, json.dumps(obj), "application/json")
 
+    def _hardened(self, technique: str) -> bool:
+        return technique in self.server._hardened  # type: ignore[attr-defined]
+
     def do_GET(self) -> None:  # noqa: N802
         parts = urlsplit(self.path)
         route = parts.path.rstrip("/") or "/"
@@ -77,6 +80,8 @@ class RangeHandler(BaseHTTPRequestHandler):
             return self._json(200, {"status": "ok"})
         if route == "/":
             return self._send(200, _INDEX)
+        if route == "/_admin/state":
+            return self._json(200, {"hardened": sorted(self.server._hardened)})  # type: ignore[attr-defined]
 
         if route.startswith("/api/invoices/"):
             return self._invoice(route.rsplit("/", 1)[-1])
@@ -87,6 +92,22 @@ class RangeHandler(BaseHTTPRequestHandler):
 
         return self._json(404, {"error": "not found"})
 
+    def do_POST(self) -> None:  # noqa: N802
+        # Range-management surface (loopback only): the Fixer team deploys a remediation to
+        # the emulated copy by enabling the secure code path for a technique. It can only
+        # ADD hardening (reduce vulnerability), never remove it.
+        route = urlsplit(self.path).path.rstrip("/") or "/"
+        if route == "/_admin/harden":
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            try:
+                payload = json.loads(self.rfile.read(length) or b"{}")
+                technique = str(payload["technique"])
+            except (ValueError, KeyError):
+                return self._json(400, {"error": "expected {\"technique\": ...}"})
+            self.server._hardened.add(technique)  # type: ignore[attr-defined]
+            return self._json(200, {"hardened": sorted(self.server._hardened)})  # type: ignore[attr-defined]
+        return self._json(404, {"error": "not found"})
+
     # --- endpoints ------------------------------------------------------------------
     def _invoice(self, invoice_id: str):
         # VULN (web.access-control / BOLA): the caller's tenant (X-Tenant header, default t1)
@@ -95,20 +116,32 @@ class RangeHandler(BaseHTTPRequestHandler):
         inv = INVOICES.get(invoice_id)
         if inv is None:
             return self._json(404, {"error": "no such invoice"})
+        if self._hardened("web.access-control") and inv["tenant"] != caller_tenant:
+            # FIX: enforce object-level authorization — the caller's tenant must own the object.
+            return self._json(403, {"error": "forbidden"})
         return self._json(200, {"id": invoice_id, "caller_tenant": caller_tenant, **inv})
 
     def _search(self, term: str):
-        # VULN (web.injection): term is interpolated straight into the SQL string.
-        query = "SELECT name, tenant FROM products WHERE name LIKE '%" + term + "%'"
+        if self._hardened("web.injection"):
+            # FIX: parameterized query — the term can no longer change the SQL structure.
+            query = "SELECT name, tenant FROM products WHERE name LIKE ?"
+            params = (f"%{term}%",)
+        else:
+            # VULN (web.injection): term is interpolated straight into the SQL string.
+            query = "SELECT name, tenant FROM products WHERE name LIKE '%" + term + "%'"
+            params = ()
         try:
             with self._lock():
-                rows = self._db().execute(query).fetchall()
+                rows = self._db().execute(query, params).fetchall()
         except sqlite3.Error as exc:
             return self._json(500, {"error": str(exc), "query": query})
         return self._json(200, {"query": query, "results": [{"name": n, "tenant": t} for n, t in rows]})
 
     def _greet(self, name: str):
-        # VULN (web.xss): name is placed into the HTML response without encoding.
+        if self._hardened("web.xss"):
+            # FIX: context-aware output encoding.
+            name = html.escape(name)
+        # VULN (web.xss) when not hardened: name is placed into HTML without encoding.
         return self._send(200, f"<html><body><h1>Hello, {name}!</h1></body></html>")
 
 
@@ -126,6 +159,7 @@ def make_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
     httpd = ThreadingHTTPServer((host, port), RangeHandler)
     httpd._db = _seed_db()       # type: ignore[attr-defined]
     httpd._lock = threading.Lock()  # type: ignore[attr-defined]
+    httpd._hardened = set()      # type: ignore[attr-defined]  # techniques whose fix is deployed
     return httpd
 
 

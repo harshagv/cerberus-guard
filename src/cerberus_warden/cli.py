@@ -251,6 +251,25 @@ def cmd_emulate_down(a: argparse.Namespace) -> int:
     return _ok(f"{a.range} was not running")
 
 
+def cmd_run(a: argparse.Namespace) -> int:
+    from .governance.approvals import ConsoleApprover, DenyAllApprover
+    from .teams import run_engagement
+
+    approver = ConsoleApprover() if a.approve else DenyAllApprover()
+    result = run_engagement(Path(a.engagement), a.range, approver=approver,
+                            max_iterations=a.iterations, port=a.port, keep_range=a.keep_range)
+    if "error" in result.summary:
+        return _fail(f"range did not come up: {result.summary['error']}")
+    c = result.summary["counts"]
+    for f in result.summary["findings"]:
+        mark = "✓ fixed" if f["fix_verified"] else f["status"]
+        print(f"  [{f['severity']:8}] {f['technique']:28} {mark}")
+    verified = c.get("fix_verified", 0)
+    print(f"\n  iterations: {result.summary['iterations']}  "
+          f"findings: {len(result.summary['findings'])}  fixes verified: {verified}")
+    return _ok(f"run complete; evidence pack in {Path(a.engagement) / 'reports'}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="cerberus", description="Cerberus Warden operator CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -315,6 +334,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dir")
     s.add_argument("--limit", type=int, default=5)
     s.set_defaults(fn=cmd_skills_match)
+
+    s = sub.add_parser("run", help="run the full emulate -> find -> fix -> retest -> score loop")
+    s.add_argument("engagement")
+    s.add_argument("--range", default="web")
+    s.add_argument("--iterations", type=int, default=3)
+    s.add_argument("--port", type=int)
+    s.add_argument("--keep-range", action="store_true", help="leave the range up after the run")
+    s.add_argument("--approve", action="store_true", help="prompt for human approval gates on a TTY")
+    s.set_defaults(fn=cmd_run)
 
     emu = sub.add_parser("emulate", help="disposable emulator ranges").add_subparsers(dest="sub", required=True)
     emu.add_parser("list").set_defaults(fn=cmd_emulate_list)

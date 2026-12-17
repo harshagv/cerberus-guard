@@ -49,7 +49,9 @@ assets:
       reason: Payment flow is excluded from this engagement
 
 techniques:
-  allowed: ["recon.*", "web.*", "api.*"]
+  # recon/web/api are the finder's techniques; remediate.* lets the fixer deploy a fix
+  # to the emulated copy and the suite re-test it. llm.* covers the vulnerable-LLM range.
+  allowed: ["recon.*", "web.*", "api.*", "llm.*", "remediate.*"]
   denied: ["web.ssrf.cloud-metadata"]
   # dos.*, persistence.*, exfiltration.* are prohibited by code regardless.
 
