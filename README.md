@@ -12,7 +12,7 @@ It runs on any capable LLM (Qwen, DeepSeek, GLM, OpenAI, Claude, or local models
 Ollama/vLLM) through a thin in-process provider adapter. An optional Claude Code profile
 is one frontend, not the foundation.
 
-## Status: Phase 3 (the three teams)
+## Status: Phase 4 (assurance + scoring)
 
 | Phase | Scope | State |
 |---|---|---|
@@ -20,8 +20,8 @@ is one frontend, not the foundation.
 | 1 | Provider adapters, graph skeleton, skill router, Think/Hunt/Perimeter/Ship skills | **done** |
 | 2 | Emulator ranges (web, API, identity, cloud-IaC, K8s, LLM app), one-command up/down | **done** |
 | 3 | Orchestrator + three teams, shared findings ledger, continuous loop with re-test on fix | **done** |
-| 4 | FP gate, 7-Question Gate, repro harness, ATT&CK/D3FEND, detections, scorecard | next |
-| 5 | Research engine, Claude Code profile, CI, site | |
+| 4 | FP + 7-Question gate, business-impact severity, ATT&CK/D3FEND, attack-chain graph, detections, scorecard | **done** |
+| 5 | Research engine, Claude Code profile, CI, site | next |
 
 ## Architecture
 
@@ -116,6 +116,14 @@ copy and accepted only when its probe stops firing. The default strategy is a de
 suite "playbook" (no model needed); the model-driven agent loop (`teams/agent.py`) plugs into
 the same team-node seam.
 
+Each confirmed finding passes a 7-Question / false-positive gate, gets a business-impact risk
+score, and ships with auto-authored Sigma/Semgrep/YARA detections and ATT&CK/D3FEND tags. See
+the posture scorecard and its run-over-run trend:
+
+```bash
+.venv/bin/cerberus score engagements/demo
+```
+
 ## Layout
 
 ```
@@ -128,6 +136,7 @@ src/cerberus_warden/
   orchestration/   LangGraph-shaped graph engine, run state + findings ledger, three-team loop
   emulator/        range schema (loopback-enforced), provisioners, bundled vulnerable targets
   teams/           Test-Suite/Finder/Fixer nodes, probe suite, HTTP tool, agent loop, orchestrator
+  assurance/       7-Question/FP gate, severity, ATT&CK/D3FEND, attack-chain graph, detections, scorecard
   cli.py
 schemas/scope.schema.json   generated from the pydantic model
 models.yaml                 role → model wiring

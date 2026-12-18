@@ -12,6 +12,8 @@ the same team-node seam for intelligent hunting.
 
 from __future__ import annotations
 
+from ..assurance import gate
+from ..assurance.severity import score_finding
 from ..governance import Action, Impact, ScopeViolation
 from ..orchestration.state import Finding, FindingStatus, Phase, RunState
 from .context import TeamContext
@@ -42,6 +44,7 @@ def make_nodes(ctx: TeamContext):
     def find(state: RunState) -> RunState:
         tool = ctx.tool("finder")
         seen = _existing_by_probe(state)
+        criticality = ctx.asset_criticality()
         for probe in ctx.probes:
             if probe.id in seen:
                 continue
@@ -50,20 +53,36 @@ def make_nodes(ctx: TeamContext):
             except ScopeViolation as exc:
                 state.note(f"[find] {probe.id} blocked by scope: {exc}")
                 continue
+            state.coverage.append({"technique": probe.technique, "present": signal.present})
             if not signal.present:
                 state.note(f"[find] {probe.id}: hypothesis refuted (coverage recorded)")
                 continue
+
+            # Reproducibility for the gate: re-run the exact probe (deterministic harness).
+            reconfirmed = probe.confirm(tool).present
+            risk = score_finding(severity=probe.severity, technique=probe.technique,
+                                 asset_criticality=criticality, reproducible=reconfirmed)
+            result = gate.evaluate(gate.GateInput(
+                technique=probe.technique, severity=probe.severity, reconfirmed=reconfirmed,
+                controlled_signal=True, in_scope=True, evidence_count=len(signal.evidence),
+                duplicate=False, already_handled=False))
             ev = ctx.write("evidence", f"{probe.id}-find", {
-                "probe": probe.id, "hypothesis": probe.hypothesis,
-                "signal": signal.detail, "evidence": signal.evidence})
+                "probe": probe.id, "hypothesis": probe.hypothesis, "signal": signal.detail,
+                "evidence": signal.evidence, "risk": risk.explain(),
+                "gate": {"passed": result.passed, "answers": result.answers}})
             f = Finding(title=probe.title, technique=probe.technique, asset_id=ctx.range_id,
-                        severity=probe.severity, hypothesis=probe.hypothesis,
-                        evidence_refs=[ev], repro_id=probe.id,
+                        severity=probe.severity, risk_score=risk.score, risk_band=risk.band,
+                        hypothesis=probe.hypothesis, evidence_refs=[ev], repro_id=probe.id,
                         attack_techniques=list(probe.attack_techniques))
-            # The probe's confirm() is the deterministic reproduction, so a hit is confirmed.
-            f.transition(FindingStatus.CONFIRMED, "probe reproduced deterministically")
             state.ledger.add(f)
-            state.note(f"[find] {probe.id}: CONFIRMED ({probe.severity})")
+            if result.false_positive:
+                f.transition(FindingStatus.FALSE_POSITIVE, "gate: did not reproduce / signal unreliable")
+                state.note(f"[find] {probe.id}: FALSE POSITIVE")
+            elif result.passed:
+                f.transition(FindingStatus.CONFIRMED, f"7-question gate passed; risk {risk.band} ({risk.score})")
+                state.note(f"[find] {probe.id}: CONFIRMED risk={risk.band}({risk.score})")
+            else:
+                state.note(f"[find] {probe.id}: gate held ({', '.join(result.failed_questions)})")
         state.phase = Phase.FIX
         return state
 

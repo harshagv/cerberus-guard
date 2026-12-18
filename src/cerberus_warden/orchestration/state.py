@@ -40,6 +40,8 @@ class Finding:
     status: FindingStatus = FindingStatus.PROPOSED
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     severity: str | None = None
+    risk_score: int | None = None     # business-impact score (0–100), set by assurance
+    risk_band: str | None = None
     hypothesis: str = ""
     evidence_refs: list[str] = field(default_factory=list)
     repro_id: str | None = None
@@ -80,6 +82,8 @@ class RunState:
     max_iterations: int = 3
     emulator_ready: bool = False
     notes: list[str] = field(default_factory=list)
+    # Hypothesis-driven coverage: one entry per probe executed, present or refuted.
+    coverage: list[dict[str, Any]] = field(default_factory=list)
 
     def note(self, text: str) -> None:
         self.notes.append(text)

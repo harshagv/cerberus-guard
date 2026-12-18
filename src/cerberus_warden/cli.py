@@ -263,11 +263,40 @@ def cmd_run(a: argparse.Namespace) -> int:
     c = result.summary["counts"]
     for f in result.summary["findings"]:
         mark = "✓ fixed" if f["fix_verified"] else f["status"]
-        print(f"  [{f['severity']:8}] {f['technique']:28} {mark}")
+        risk = f.get("risk_band") or "-"
+        print(f"  [{risk:8} {str(f.get('risk_score') or ''):>3}] {f['technique']:28} {mark}")
+    sc = result.summary.get("assurance", {}).get("scorecard", {})
     verified = c.get("fix_verified", 0)
-    print(f"\n  iterations: {result.summary['iterations']}  "
-          f"findings: {len(result.summary['findings'])}  fixes verified: {verified}")
+    print(f"\n  iterations: {result.summary['iterations']}  findings: {len(result.summary['findings'])}  "
+          f"fixes verified: {verified}")
+    if sc:
+        print(f"  risk number: {sc['risk_number']}  open critical: {sc['open_critical']}  "
+              f"open high: {sc['open_high']}  coverage: {sc['coverage_confirmed']}/{sc['coverage_tested']}")
     return _ok(f"run complete; evidence pack in {Path(a.engagement) / 'reports'}")
+
+
+def cmd_score(a: argparse.Namespace) -> int:
+    from .assurance import scorecard as sc
+    history = sc.load_history(Path(a.engagement))
+    if not history:
+        return _fail("no scorecard history; run the engagement first")
+    latest = history[-1]
+    print(f"  engagement:   {latest['engagement']}")
+    print(f"  risk number:  {latest['risk_number']} / 100")
+    print(f"  open:         {latest['open_critical']} critical, {latest['open_high']} high")
+    print(f"  findings:     {latest['total_findings']} total, {latest['verified_fixes']} fixes verified")
+    print(f"  coverage:     {latest['coverage_confirmed']}/{latest['coverage_tested']} hypotheses confirmed")
+    if latest.get("mttr_seconds") is not None:
+        print(f"  MTTR:         {latest['mttr_seconds']:.3f}s (this run)")
+    tr = sc.trend(Path(a.engagement))
+    if tr:
+        arrow = {"improving": "↓ improving", "regressing": "↑ regressing", "flat": "→ flat"}[tr.direction]
+        print(f"  trend:        {arrow} (Δrisk {tr.risk_number:+d}, Δcritical {tr.open_critical:+d}) over {len(history)} runs")
+    else:
+        print(f"  trend:        (needs a second run; {len(history)} recorded)")
+    for r in latest.get("top_risks", [])[:5]:
+        print(f"    [{r['band']:8} {r['risk']:>3}] {r['technique']:28} {r['status']}")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -343,6 +372,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--keep-range", action="store_true", help="leave the range up after the run")
     s.add_argument("--approve", action="store_true", help="prompt for human approval gates on a TTY")
     s.set_defaults(fn=cmd_run)
+
+    s = sub.add_parser("score", help="show the posture scorecard and trend for an engagement")
+    s.add_argument("engagement")
+    s.set_defaults(fn=cmd_score)
 
     emu = sub.add_parser("emulate", help="disposable emulator ranges").add_subparsers(dest="sub", required=True)
     emu.add_parser("list").set_defaults(fn=cmd_emulate_list)

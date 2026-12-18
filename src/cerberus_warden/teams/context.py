@@ -24,6 +24,13 @@ class TeamContext:
     def tool(self, team: str) -> HttpTool:
         return HttpTool(self.control_plane, self.base_url, team)
 
+    def asset_criticality(self) -> str:
+        """Criticality of the range's scope asset (for business-impact scoring)."""
+        manifest = self.control_plane.engagement.manifest
+        asset = manifest.asset(self.range_id) or next(
+            (a for a in manifest.assets.in_scope if a.environment.value == "emulator"), None)
+        return asset.criticality.value if asset else "medium"
+
     def write(self, kind: str, name: str, payload: dict) -> str:
         """Write a redacted JSON artifact under engagements/<id>/<kind>/ and return its path."""
         d = self.engagement_dir / kind

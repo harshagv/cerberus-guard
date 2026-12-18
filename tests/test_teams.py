@@ -93,6 +93,42 @@ def test_loop_writes_evidence_pack(make_engagement, tmp_path):
     assert events.count("deconfliction") >= 7 and "run.end" in events
 
 
+def test_run_produces_assurance_pack(make_engagement, tmp_path):
+    path = make_engagement(emulator_scope())
+    result = run_engagement(path, "web", port=0, runtime_root=tmp_path / "rt")
+    a = result.summary["assurance"]
+    # every confirmed finding is scored and carries ATT&CK + detections
+    assert all(f["risk_band"] for f in result.summary["findings"])
+    assert "T1190" in a["attack"]["techniques"]
+    assert a["attack"]["coverage_tested"] == 3
+    assert (path / "scorecard" / "history.jsonl").exists()
+    assert list((path / "rules" / "sigma").glob("*.yml"))
+    # all fixes verified => zero open risk
+    assert a["scorecard"]["risk_number"] == 0
+
+
+def test_scorecard_trend_improves_after_fixes(make_engagement, tmp_path):
+    # First run with remediate denied: findings stay open (high risk). Then allow it: fixed.
+    rt = tmp_path / "rt"
+    p1 = make_engagement(emulator_scope(techniques={"allowed": ["recon.*", "web.*"], "denied": []}), name="demo")
+    run_engagement(p1, "web", port=0, max_iterations=1, runtime_root=rt)
+    from cerberus_warden.assurance import scorecard as sc
+    assert sc.load_history(p1)[-1]["risk_number"] > 0  # open exposure recorded
+
+    # Re-sign the same engagement folder with remediate allowed and run again.
+    import yaml as y
+    data = y.safe_load((p1 / "scope.yaml").read_text())
+    data["techniques"]["allowed"].append("remediate.*")
+    (p1 / "scope.yaml").write_text(y.safe_dump(data))
+    from cerberus_warden.governance.scope import ScopeManifest
+    from cerberus_warden.governance.signing import load_private_key, sign_manifest
+    m = ScopeManifest.model_validate(data)
+    (p1 / "scope.sig").write_text(y.safe_dump(sign_manifest(m, load_private_key("owner-key"), "owner-key").model_dump(mode="json")))
+    run_engagement(p1, "web", port=0, max_iterations=1, runtime_root=rt)
+    tr = sc.trend(p1)
+    assert tr.direction == "improving" and tr.risk_number < 0
+
+
 def test_evidence_is_redacted(make_engagement, tmp_path):
     path = make_engagement(emulator_scope())
     run_engagement(path, "web", port=0, runtime_root=tmp_path / "rt")
