@@ -225,15 +225,15 @@
   }
 
   /* ---- #3 risk gauge ---- */
-  .gauge { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
-  .gauge svg { width: 96px; height: 96px; }
+  .gauge { position:relative; width:96px; height:96px; }
+  .gauge svg { width:96px; height:96px; display:block; }
   .gauge .g-track { fill:none; stroke:var(--line); stroke-width:9; }
   .gauge .g-val { fill:none; stroke:var(--good); stroke-width:9; stroke-linecap:round;
     transform: rotate(-90deg); transform-origin:center; stroke-dasharray:1; stroke-dashoffset:1;
     filter: drop-shadow(0 0 6px rgba(79,209,139,.55)); transition: stroke .2s; }
-  .gauge .g-num { font-size: clamp(30px,4.6vw,46px); font-weight:700; letter-spacing:-.02em; margin-top:-62px;
+  .gauge .g-num { position:absolute; inset:0; display:grid; place-items:center; line-height:1;
+    font-size: clamp(30px,4.6vw,44px); font-weight:700; letter-spacing:-.02em;
     background: linear-gradient(120deg,var(--ink),var(--good)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
-  .gauge .g-cap { color:var(--muted); font-size:13px; margin-top:34px; }
 
   /* ---- #4 pinned horizontal run flow ---- */
   .runflow { position: relative; background:
@@ -241,22 +241,35 @@
   .runflow .rf-head { position:absolute; top:34px; left:0; right:0; text-align:center; z-index:3; }
   .runflow .track { display:flex; gap:44px; align-items:center; height:100vh; padding-inline:14vw; will-change:transform; }
   .runflow .panel { flex:0 0 min(540px,74vw); background:linear-gradient(180deg,var(--panel),var(--panel2));
-    border:1px solid var(--line); border-radius:20px; padding:34px; opacity:.32; transform:scale(.95);
-    transition:opacity .5s var(--ease-out), transform .5s var(--ease-out), border-color .5s, box-shadow .5s; }
-  .runflow .panel.active { opacity:1; transform:none; border-color:rgba(110,168,254,.4); box-shadow:0 40px 90px -50px rgba(110,168,254,.6); }
+    border:1px solid var(--line); border-radius:20px; padding:34px; opacity:.38; transform:scale(.93);
+    filter:blur(3px);
+    transition:opacity .5s var(--ease-out), transform .5s var(--ease-out), filter .5s var(--ease-out), border-color .5s, box-shadow .5s; }
+  .runflow .panel.active { opacity:1; transform:none; filter:blur(0); border-color:rgba(110,168,254,.4); box-shadow:0 40px 90px -50px rgba(110,168,254,.6); }
+  /* stage spotlight on the active station */
+  .runflow .panel::before { content:''; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none;
+    opacity:0; transition:opacity .6s var(--ease-out);
+    background: radial-gradient(130% 90% at 50% -12%, rgba(110,168,254,.24), rgba(167,139,250,.10) 42%, transparent 66%); }
+  .runflow .panel.active::before { opacity:1; }
   .runflow .panel .rf-n { font-family:var(--mono); font-size:13px; letter-spacing:.14em; color:var(--accent); text-transform:uppercase; }
   .runflow .panel h3 { font-size:28px; margin:8px 0 10px; letter-spacing:-.01em; }
   .runflow .panel p { color:var(--muted); margin:0; font-size:16px; }
   .runflow .panel .tag { display:inline-block; margin-top:16px; font-family:var(--mono); font-size:12px; padding:4px 10px;
     border:1px solid var(--line); border-radius:999px; color:var(--muted); }
   .runflow .panel.active .tag { color:var(--good); border-color:rgba(79,209,139,.4); }
-  .rf-dots { position:absolute; bottom:42px; left:50%; transform:translateX(-50%); z-index:3; display:flex; gap:9px; }
-  .rf-dots i { width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s; }
-  .rf-dots i.on { background:var(--accent); transform:scale(1.35); }
+  .rf-progress { position:absolute; top:calc(100vh - 58px); left:50%; transform:translateX(-50%); z-index:3;
+    width:min(440px,62vw); height:4px; border-radius:999px; background:var(--line); }
+  .rf-fill { position:absolute; left:0; top:0; height:100%; width:0; border-radius:999px; will-change:width;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); box-shadow:0 0 14px rgba(110,168,254,.55); }
+  .rf-dots { position:absolute; inset:0; display:flex; justify-content:space-between; align-items:center; }
+  .rf-dots i { width:10px; height:10px; border-radius:50%; background:var(--bg2); border:1.5px solid var(--line);
+    transition:background .3s, transform .3s, border-color .3s, box-shadow .3s; }
+  .rf-dots i.on { background:var(--accent); border-color:var(--accent); transform:scale(1.35); box-shadow:0 0 12px rgba(110,168,254,.7); }
   @media (max-width:760px) {
     .runflow .track { display:grid; grid-template-columns:1fr; height:auto; gap:18px; padding:30px 0 60px; }
-    .runflow .panel { flex:none; width:auto; opacity:1; transform:none; }
-    .runflow .rf-head, .rf-dots { position:static; transform:none; margin-bottom:10px; }
+    .runflow .panel { flex:none; width:auto; opacity:1; transform:none; filter:none; }
+    .runflow .panel::before { opacity:0; }
+    .runflow .rf-head { position:static; transform:none; margin-bottom:10px; }
+    .rf-progress { display:none; }
   }
 
   /* ---- #5 architecture diagram: pointer-reactive + trace token ---- */
@@ -302,8 +315,10 @@
     .spine line { stroke-dashoffset:0 !important; }
     .gauge .g-val { stroke-dashoffset: var(--rm-off, .3) !important; }
     .runflow .track { display:grid !important; grid-template-columns:1fr !important; height:auto !important; gap:18px !important; padding:30px 0 60px !important; transform:none !important; }
-    .runflow .panel { flex:none !important; width:auto !important; opacity:1 !important; transform:none !important; }
-    .runflow .rf-head, .rf-dots { position:static !important; transform:none !important; }
+    .runflow .panel { flex:none !important; width:auto !important; opacity:1 !important; transform:none !important; filter:none !important; }
+    .runflow .panel::before { opacity:0 !important; }
+    .runflow .rf-head { position:static !important; transform:none !important; }
+    .rf-progress { display:none !important; }
     html { scroll-behavior: auto; }
   }
 </style>
@@ -504,7 +519,10 @@
       <article class="panel"><div class="rf-n">Step 05</div><h3>Re-tested</h3><p>The exact exploit runs again. The fix is accepted only when the probe stops firing — proof, not assertion.</p><span class="tag">exploit no longer fires</span></article>
       <article class="panel"><div class="rf-n">Step 06</div><h3>Scored</h3><p>The posture scorecard updates: business-impact risk, ATT&amp;CK coverage, trend. Open risk falls to zero.</p><span class="tag">risk number 0</span></article>
     </div>
-    <div class="rf-dots" id="rf-dots"></div>
+    <div class="rf-progress" id="rf-progress">
+      <span class="rf-fill" id="rf-fill"></span>
+      <div class="rf-dots" id="rf-dots"></div>
+    </div>
   </section>
 
   <section id="assurance" class="wrap">
@@ -740,11 +758,13 @@
     panels.forEach(() => dots.appendChild(document.createElement('i')));
     const dotEls = [...dots.children];
     panels[0].classList.add('active'); dotEls[0].classList.add('on');
+    const fill = document.getElementById('rf-fill');
     const dist = () => track.scrollWidth - window.innerWidth;
     const tween = gsap.to(track, {
       x: () => -dist(), ease: 'none',
       scrollTrigger: { trigger: '#runflow', start: 'top top', end: () => '+=' + dist(),
-        scrub: 0.6, pin: true, anticipatePin: 1, invalidateOnRefresh: true }
+        scrub: 0.6, pin: true, anticipatePin: 1, invalidateOnRefresh: true,
+        onUpdate: self => { if (fill) fill.style.width = (self.progress * 100) + '%'; } }
     });
     panels.forEach((p, idx) => ScrollTrigger.create({
       trigger: p, containerAnimation: tween, start: 'left center', end: 'right center',
