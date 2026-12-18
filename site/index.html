@@ -201,19 +201,121 @@
 
   footer { padding: 70px 0 90px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); text-align:center; }
 
+  /* ---- #1 hero WebGL canvas ---- */
+  #hero-gl { position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 1.4s ease .3s; pointer-events:none; }
+  #hero-gl.on { opacity:.7; }
+
+  /* ---- #2 scroll-drawn spine ---- */
+  .spine { position: fixed; left: 50%; top: 0; width: 2px; height: 100vh; z-index: 0; transform: translateX(-50%); opacity: .35; pointer-events: none; }
+  .spine line { stroke: url(#spineg); stroke-width: 2; }
+
+  /* native CSS scroll-driven enhancements (progressive; JS stays as fallback) */
+  @supports (animation-timeline: scroll()) {
+    #progress { width: 100% !important; transform-origin: left; transform: scaleX(0);
+      animation: sx linear both; animation-timeline: scroll(root block); }
+    @keyframes sx { to { transform: scaleX(1); } }
+    .spine line { stroke-dasharray: 1; stroke-dashoffset: 1;
+      animation: draw linear both; animation-timeline: scroll(root block); animation-range: 0% 92%; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  }
+  @supports (animation-timeline: view()) {
+    .reveal.sd { opacity: 0; transform: translateY(40px);
+      animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 42%; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+  }
+
+  /* ---- #3 risk gauge ---- */
+  .gauge { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .gauge svg { width: 96px; height: 96px; }
+  .gauge .g-track { fill:none; stroke:var(--line); stroke-width:9; }
+  .gauge .g-val { fill:none; stroke:var(--good); stroke-width:9; stroke-linecap:round;
+    transform: rotate(-90deg); transform-origin:center; stroke-dasharray:1; stroke-dashoffset:1;
+    filter: drop-shadow(0 0 6px rgba(79,209,139,.55)); transition: stroke .2s; }
+  .gauge .g-num { font-size: clamp(30px,4.6vw,46px); font-weight:700; letter-spacing:-.02em; margin-top:-62px;
+    background: linear-gradient(120deg,var(--ink),var(--good)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .gauge .g-cap { color:var(--muted); font-size:13px; margin-top:34px; }
+
+  /* ---- #4 pinned horizontal run flow ---- */
+  .runflow { position: relative; background:
+    radial-gradient(1200px 420px at 50% 0%, rgba(110,168,254,.08), transparent 70%); }
+  .runflow .rf-head { position:absolute; top:34px; left:0; right:0; text-align:center; z-index:3; }
+  .runflow .track { display:flex; gap:44px; align-items:center; height:100vh; padding-inline:14vw; will-change:transform; }
+  .runflow .panel { flex:0 0 min(540px,74vw); background:linear-gradient(180deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); border-radius:20px; padding:34px; opacity:.32; transform:scale(.95);
+    transition:opacity .5s var(--ease-out), transform .5s var(--ease-out), border-color .5s, box-shadow .5s; }
+  .runflow .panel.active { opacity:1; transform:none; border-color:rgba(110,168,254,.4); box-shadow:0 40px 90px -50px rgba(110,168,254,.6); }
+  .runflow .panel .rf-n { font-family:var(--mono); font-size:13px; letter-spacing:.14em; color:var(--accent); text-transform:uppercase; }
+  .runflow .panel h3 { font-size:28px; margin:8px 0 10px; letter-spacing:-.01em; }
+  .runflow .panel p { color:var(--muted); margin:0; font-size:16px; }
+  .runflow .panel .tag { display:inline-block; margin-top:16px; font-family:var(--mono); font-size:12px; padding:4px 10px;
+    border:1px solid var(--line); border-radius:999px; color:var(--muted); }
+  .runflow .panel.active .tag { color:var(--good); border-color:rgba(79,209,139,.4); }
+  .rf-dots { position:absolute; bottom:42px; left:50%; transform:translateX(-50%); z-index:3; display:flex; gap:9px; }
+  .rf-dots i { width:8px; height:8px; border-radius:50%; background:var(--line); transition:background .3s, transform .3s; }
+  .rf-dots i.on { background:var(--accent); transform:scale(1.35); }
+  @media (max-width:760px) {
+    .runflow .track { display:grid; grid-template-columns:1fr; height:auto; gap:18px; padding:30px 0 60px; }
+    .runflow .panel { flex:none; width:auto; opacity:1; transform:none; }
+    .runflow .rf-head, .rf-dots { position:static; transform:none; margin-bottom:10px; }
+  }
+
+  /* ---- #5 architecture diagram: pointer-reactive + trace token ---- */
+  .arch [data-flow] { transition: opacity .3s, stroke-width .3s; }
+  @supports selector(:has(*)) {
+    .arch:has(.n[data-team="test-suite"]:hover) [data-flow]:not([data-rel~="test-suite"]),
+    .arch:has(.n[data-team="finder"]:hover)     [data-flow]:not([data-rel~="finder"]),
+    .arch:has(.n[data-team="fixer"]:hover)      [data-flow]:not([data-rel~="fixer"]) { opacity:.16; }
+    .arch:has(.n[data-team="test-suite"]:hover) .pulse[data-rel~="test-suite"],
+    .arch:has(.n[data-team="finder"]:hover)     .pulse[data-rel~="finder"],
+    .arch:has(.n[data-team="fixer"]:hover)      .pulse[data-rel~="fixer"] { animation-duration: 1.1s; }
+  }
+  .arch .n[data-team]:hover .box { stroke: var(--accent); }
+  .trace-btn { margin-top:16px; font-family:var(--mono); font-size:13px; padding:9px 16px; border-radius:10px;
+    border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; transition:border-color .3s, background .3s; }
+  .trace-btn:hover { border-color:var(--accent); background:rgba(110,168,254,.08); }
+  .arch .token { fill:#cfe3ff; filter:drop-shadow(0 0 7px rgba(110,168,254,1)); opacity:0; }
+  .arch.tracing .token { opacity:1; }
+
+  /* ---- #6 cursor spotlight ---- */
+  .card, .head, .stat, .runflow .panel { position: relative; }
+  .card::after, .head::after, .stat::after, .runflow .panel::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:0;
+    background: radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(110,168,254,.16), transparent 62%);
+    opacity:0; transition:opacity .35s; }
+  .card:hover::after, .head:hover::after, .stat:hover::after, .runflow .panel:hover::after { opacity:1; }
+  .card > *, .stat > *, .runflow .panel > * { position: relative; z-index: 1; }
+
+  /* ---- #7 terminal typing ---- */
+  .term .caret { display:inline-block; width:8px; height:1.05em; background:var(--accent); margin-left:2px;
+    vertical-align:-2px; animation: blink 1.05s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .term .spin { color: var(--accent); }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .reveal, .sub, .cta, .eyebrow, .head, .term .line { opacity:1 !important; transform:none !important; }
     h1 .word { opacity:1 !important; transform:none !important; }
     .arch .n, .arch .ahead, .arch .gov-wire { opacity:1 !important; transform:none !important; }
     .arch .draw { stroke-dashoffset:0 !important; }
-    .arch .pulse { opacity:0 !important; }
+    .arch .pulse, .arch .token { opacity:0 !important; }
+    #hero-gl { display:none !important; }
+    .spine line { stroke-dashoffset:0 !important; }
+    .gauge .g-val { stroke-dashoffset: var(--rm-off, .3) !important; }
+    .runflow .track { display:grid !important; grid-template-columns:1fr !important; height:auto !important; gap:18px !important; padding:30px 0 60px !important; transform:none !important; }
+    .runflow .panel { flex:none !important; width:auto !important; opacity:1 !important; transform:none !important; }
+    .runflow .rf-head, .rf-dots { position:static !important; transform:none !important; }
     html { scroll-behavior: auto; }
   }
 </style>
 </head>
 <body>
 <div id="progress"></div>
+<svg class="spine" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 2 100">
+  <defs><linearGradient id="spineg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#6ea8fe"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#4fd18b"/>
+  </linearGradient></defs>
+  <line x1="1" y1="0" x2="1" y2="100" pathLength="1"/>
+</svg>
 
 <nav id="nav">
   <div class="brand"><b>Cerberus</b>&nbsp;Warden</div>
@@ -229,6 +331,7 @@
 <header class="hero">
   <div class="aura" data-parallax="0.25"></div>
   <div class="grid-bg" data-parallax="0.12"></div>
+  <canvas id="hero-gl" aria-hidden="true"></canvas>
   <div class="hero-inner">
     <div class="eyebrow">Cerberus&nbsp;Warden</div>
     <h1 id="headline" aria-label="Three heads, one gate."></h1>
@@ -312,25 +415,29 @@
         <path class="gov-wire" d="M640,140 V196 M220,196 H1060 M220,196 V232 M640,196 V232 M1060,196 V232"/>
 
         <!-- gray wires: research/build/hunt -->
-        <path class="wire draw" style="--d:.5s" pathLength="1" d="M170,520 V368"/>
-        <path class="wire draw" style="--d:.55s" pathLength="1" d="M300,364 V474 H560 V516"/>
-        <path class="wire draw" style="--d:.6s" pathLength="1" d="M640,364 V470 H700 V516"/>
+        <path class="wire draw" data-flow data-rel="test-suite" style="--d:.5s" pathLength="1" d="M170,520 V368"/>
+        <path class="wire draw" data-flow data-rel="test-suite" style="--d:.55s" pathLength="1" d="M300,364 V474 H560 V516"/>
+        <path class="wire draw" data-flow data-rel="finder" style="--d:.6s" pathLength="1" d="M640,364 V470 H700 V516"/>
         <polygon class="ahead wire" style="--d:1.0s" points="170,362 165,372 175,372"/>
         <polygon class="ahead wire" style="--d:1.1s" points="560,520 555,510 565,510"/>
         <polygon class="ahead wire" style="--d:1.15s" points="700,520 695,510 705,510"/>
 
         <!-- blue data-flow arrows -->
-        <path class="flowline draw" style="--d:.42s" pathLength="1" d="M380,298 H476"/>
-        <path class="flowline draw" style="--d:.52s" pathLength="1" d="M800,298 H896"/>
-        <path class="flowline draw" style="--d:.62s" pathLength="1" d="M1060,364 V712 H40 V298 H56"/>
+        <path class="flowline draw" data-flow data-rel="test-suite finder" style="--d:.42s" pathLength="1" d="M380,298 H476"/>
+        <path class="flowline draw" data-flow data-rel="finder fixer" style="--d:.52s" pathLength="1" d="M800,298 H896"/>
+        <path class="flowline draw" id="loop-path" data-flow data-rel="fixer test-suite" style="--d:.62s" pathLength="1" d="M1060,364 V712 H40 V298 H56"/>
         <polygon class="ahead accent" style="--d:1.0s" points="482,298 472,293 472,303"/>
         <polygon class="ahead accent" style="--d:1.1s" points="902,298 892,293 892,303"/>
         <polygon class="ahead accent" style="--d:1.2s" points="62,298 52,293 52,303"/>
 
         <!-- traveling pulses -->
-        <path class="pulse" style="--dur:2s;--pd:.2s" pathLength="1" d="M380,298 H476"/>
-        <path class="pulse" style="--dur:2s;--pd:.9s" pathLength="1" d="M800,298 H896"/>
-        <path class="pulse" style="--dur:5.5s" pathLength="1" d="M1060,364 V712 H40 V298 H56"/>
+        <path class="pulse" data-rel="test-suite finder" style="--dur:2s;--pd:.2s" pathLength="1" d="M380,298 H476"/>
+        <path class="pulse" data-rel="finder fixer" style="--dur:2s;--pd:.9s" pathLength="1" d="M800,298 H896"/>
+        <path class="pulse" data-rel="fixer test-suite" style="--dur:5.5s" pathLength="1" d="M1060,364 V712 H40 V298 H56"/>
+
+        <!-- trace-a-run: hidden guide path (TS → Finder → Fixer → loop back) + the token -->
+        <path id="run-path" fill="none" stroke="none" d="M220,298 H640 H1060 V712 H40 V298 H220"/>
+        <circle class="token" id="token" r="5.5" cx="-10" cy="-10"/>
 
         <!-- edge labels -->
         <text class="elabel" x="428" y="286">test cases</text>
@@ -348,21 +455,21 @@
         </g>
 
         <!-- Test-Suite -->
-        <g class="n" style="--d:.06s">
+        <g class="n" data-team="test-suite" style="--d:.06s">
           <rect class="box" x="60" y="232" width="320" height="132" rx="14"/>
           <text class="title" x="220" y="278">Test-Suite team</text>
           <text class="meta" x="220" y="309">Builds range + suite</text>
           <text class="meta" x="220" y="335">Scope guard + scoring</text>
         </g>
         <!-- Finder -->
-        <g class="n" style="--d:.13s">
+        <g class="n" data-team="finder" style="--d:.13s">
           <rect class="box" x="480" y="232" width="320" height="132" rx="14"/>
           <text class="title" x="640" y="278">Finder team</text>
           <text class="meta" x="640" y="309">Hunts the emulator</text>
           <text class="meta" x="640" y="335">PoC + evidence</text>
         </g>
         <!-- Fixer -->
-        <g class="n" style="--d:.2s">
+        <g class="n" data-team="fixer" style="--d:.2s">
           <rect class="box" x="900" y="232" width="320" height="132" rx="14"/>
           <text class="title" x="1060" y="278">Fixer team</text>
           <text class="meta" x="1060" y="309">Patches + detections</text>
@@ -382,7 +489,22 @@
           <text class="meta" x="670" y="591">web · API · cloud · K8s · LLM</text>
         </g>
       </svg>
+      <button class="trace-btn" id="trace" type="button">▸ Trace a run through the loop</button>
     </div>
+  </section>
+
+  <!-- #4 pinned horizontal run flow -->
+  <section class="runflow" id="runflow">
+    <div class="rf-head"><div class="kicker">A single run, step by step</div></div>
+    <div class="track" id="rf-track">
+      <article class="panel"><div class="rf-n">Step 01</div><h3>Scope verified</h3><p>The engagement's signed <code>scope.yaml</code> is checked — owner, window, allowed techniques. No signature, no run.</p><span class="tag">authorization ✓</span></article>
+      <article class="panel"><div class="rf-n">Step 02</div><h3>Range stood up</h3><p>A disposable, loopback-only copy of the target boots — web, API, cloud, K8s or LLM. Nothing touches production.</p><span class="tag">emulator ready</span></article>
+      <article class="panel"><div class="rf-n">Step 03</div><h3>Finding confirmed</h3><p>The Finder reproduces a vulnerability with a controlled, differential signal — not a guess. Evidence is captured.</p><span class="tag">repro captured</span></article>
+      <article class="panel"><div class="rf-n">Step 04</div><h3>Fix deployed</h3><p>The Fixer patches the emulated copy and emits Sigma/Semgrep/YARA detections alongside the code change.</p><span class="tag">patch + detections</span></article>
+      <article class="panel"><div class="rf-n">Step 05</div><h3>Re-tested</h3><p>The exact exploit runs again. The fix is accepted only when the probe stops firing — proof, not assertion.</p><span class="tag">exploit no longer fires</span></article>
+      <article class="panel"><div class="rf-n">Step 06</div><h3>Scored</h3><p>The posture scorecard updates: business-impact risk, ATT&amp;CK coverage, trend. Open risk falls to zero.</p><span class="tag">risk number 0</span></article>
+    </div>
+    <div class="rf-dots" id="rf-dots"></div>
   </section>
 
   <section id="assurance" class="wrap">
@@ -408,7 +530,13 @@
       <div class="stat reveal d1"><div class="n" data-count="297" data-suffix="">0</div><div class="l">tests passing</div></div>
       <div class="stat reveal d2"><div class="n" data-count="3" data-suffix="">0</div><div class="l">runtime dependencies</div></div>
       <div class="stat reveal d3"><div class="n" data-count="6" data-suffix="">0</div><div class="l">phases, all shipped</div></div>
-      <div class="stat reveal d4"><div class="n" data-count="0" data-suffix="" data-zero="true">0</div><div class="l">open risk after fixes</div></div>
+      <div class="stat reveal d4">
+        <div class="gauge" data-from="92" data-to="0">
+          <svg viewBox="0 0 120 120"><circle class="g-track" cx="60" cy="60" r="52"/><circle class="g-val" cx="60" cy="60" r="52" pathLength="1"/></svg>
+          <span class="g-num">0</span>
+        </div>
+        <div class="l">open risk after fixes</div>
+      </div>
     </div>
   </section>
 
@@ -438,6 +566,10 @@
   </div>
 </footer>
 
+<!-- #4 GSAP (vendored, no external requests) — must load before the main script -->
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+
 <script>
 (() => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -463,11 +595,15 @@
     nav.classList.toggle('scrolled', h.scrollTop > 40);
   };
 
-  // --- reveal on view ---
+  // --- reveal on view (native CSS scroll-driven where supported; JS fallback otherwise) ---
+  const nativeView = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: view()'));
   const io = new IntersectionObserver((entries) => {
     entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  document.querySelectorAll('.reveal').forEach(el => {
+    if (nativeView && !reduce) el.classList.add('sd');   // CSS animation-timeline: view() drives it
+    else io.observe(el);
+  });
 
   // --- count-up stats ---
   const countIO = new IntersectionObserver((entries) => {
@@ -487,18 +623,60 @@
   }, { threshold: 0.6 });
   document.querySelectorAll('[data-count]').forEach(el => countIO.observe(el));
 
-  // --- terminal: reveal lines sequentially ---
+  // --- #3 risk gauge: sweep a radial ring (risk resolving to zero) ---
+  const gcol = v => v > 65 ? '#ff6b6b' : v > 40 ? '#f2b84b' : '#4fd18b';
+  const gaugeIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      gaugeIO.unobserve(e.target);
+      const el = e.target, from = +el.dataset.from, to = +el.dataset.to;
+      const ring = el.querySelector('.g-val'), num = el.querySelector('.g-num');
+      if (reduce) { num.textContent = to; ring.style.strokeDashoffset = to / 100; ring.style.stroke = gcol(to); return; }
+      const t0 = performance.now(), dur = 1500;
+      (function f(t) {
+        const k = Math.min(1, (t - t0) / dur), ea = 1 - Math.pow(1 - k, 3);
+        const v = Math.round(from + (to - from) * ea);
+        num.textContent = v;
+        ring.style.strokeDashoffset = v / 100;   // ring fills as risk resolves toward 0
+        ring.style.stroke = gcol(v);
+        if (k < 1) requestAnimationFrame(f);
+      })(t0);
+    });
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.gauge').forEach(g => gaugeIO.observe(g));
+
+  // --- terminal: type the command, spin, then stream output ---
   const pre = document.getElementById('termpre');
   if (pre) {
-    const raw = pre.querySelector('code').innerHTML.split('\n');
-    pre.querySelector('code').innerHTML = raw.map(l => `<span class="line">${l || '&nbsp;'}</span>`).join('');
-    const lines = pre.querySelectorAll('.line');
+    const code = pre.querySelector('code');
+    const rawLines = code.innerHTML.split('\n');
+    const cmd = rawLines[0];                 // plain-text command line
+    const rest = rawLines.slice(1);          // output lines (may contain spans)
+    code.innerHTML = '';
+    const cmdEl = document.createElement('span'); cmdEl.className = 'line show'; code.appendChild(cmdEl);
+    const restEls = rest.map(l => {
+      const s = document.createElement('span'); s.className = 'line'; s.innerHTML = l || '&nbsp;';
+      code.appendChild(s); return s;
+    });
+    function play() {
+      if (reduce) { cmdEl.textContent = cmd; restEls.forEach(e => e.classList.add('show')); return; }
+      const caret = document.createElement('span'); caret.className = 'caret';
+      let i = 0;
+      (function type() {
+        cmdEl.textContent = cmd.slice(0, ++i);
+        if (i < cmd.length) setTimeout(type, 24);
+        else { cmdEl.appendChild(caret); setTimeout(spin, 420); }
+      })();
+      function spin() {
+        const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'; let n = 0;
+        caret.className = 'spin';
+        const id = setInterval(() => { caret.textContent = '  ' + frames[n++ % frames.length] + ' running probes…'; }, 90);
+        setTimeout(() => { clearInterval(id); caret.remove(); stream(); }, 950);
+      }
+      function stream() { restEls.forEach((e, idx) => setTimeout(() => e.classList.add('show'), idx * 150)); }
+    }
     const termIO = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        if (!e.isIntersecting) return;
-        termIO.unobserve(e.target);
-        lines.forEach((ln, i) => setTimeout(() => ln.classList.add('show'), reduce ? 0 : i * 130));
-      });
+      entries.forEach(e => { if (e.isIntersecting) { termIO.unobserve(e.target); play(); } });
     }, { threshold: 0.4 });
     termIO.observe(pre);
   }
@@ -529,6 +707,50 @@
       if (e.isIntersecting) { arch.classList.add('play'); archIO.unobserve(arch); }
     }), { threshold: 0.3 });
     archIO.observe(arch);
+  }
+
+  // --- #5 trace-a-run: send a token the full journey through the diagram ---
+  const traceBtn = document.getElementById('trace');
+  const runPath = document.getElementById('run-path');
+  const token = document.getElementById('token');
+  if (traceBtn && runPath && token) {
+    let tracing = false;
+    traceBtn.addEventListener('click', () => {
+      if (tracing || reduce) return;
+      tracing = true; arch && arch.classList.add('tracing');
+      const len = runPath.getTotalLength(), t0 = performance.now(), dur = 2800;
+      (function f(t) {
+        const k = Math.min(1, (t - t0) / dur);
+        const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;  // easeInOut
+        const p = runPath.getPointAtLength(e * len);
+        token.setAttribute('cx', p.x); token.setAttribute('cy', p.y);
+        if (k < 1) requestAnimationFrame(f);
+        else { arch.classList.remove('tracing'); token.setAttribute('cx', -10); token.setAttribute('cy', -10); tracing = false; }
+      })(t0);
+    });
+  }
+
+  // --- #4 pinned horizontal run-flow (GSAP ScrollTrigger; desktop + motion only) ---
+  const desktop = window.matchMedia('(min-width: 761px)').matches;
+  if (window.gsap && window.ScrollTrigger && !reduce && desktop) {
+    gsap.registerPlugin(ScrollTrigger);
+    const track = document.getElementById('rf-track');
+    const panels = gsap.utils.toArray('#rf-track .panel');
+    const dots = document.getElementById('rf-dots');
+    panels.forEach(() => dots.appendChild(document.createElement('i')));
+    const dotEls = [...dots.children];
+    panels[0].classList.add('active'); dotEls[0].classList.add('on');
+    const dist = () => track.scrollWidth - window.innerWidth;
+    const tween = gsap.to(track, {
+      x: () => -dist(), ease: 'none',
+      scrollTrigger: { trigger: '#runflow', start: 'top top', end: () => '+=' + dist(),
+        scrub: 0.6, pin: true, anticipatePin: 1, invalidateOnRefresh: true }
+    });
+    panels.forEach((p, idx) => ScrollTrigger.create({
+      trigger: p, containerAnimation: tween, start: 'left center', end: 'right center',
+      onToggle: s => { if (s.isActive) { panels.forEach(q => q.classList.remove('active')); p.classList.add('active');
+        dotEls.forEach((d, j) => d.classList.toggle('on', j === idx)); } }
+    }));
   }
 
   // --- unified rAF loop ---
@@ -570,6 +792,68 @@
     });
     card.addEventListener('pointerleave', () => { card.style.transform = ''; });
   });
+
+  // --- #6 cursor spotlight on cards/panels ---
+  document.querySelectorAll('.card, .head, .stat, .runflow .panel').forEach(el => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+  });
+})();
+</script>
+
+<!-- #1 hero WebGL point-field (Three.js, vendored module) -->
+<script type="module">
+(async () => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const small  = matchMedia('(max-width: 760px)').matches;
+  const cv = document.getElementById('hero-gl');
+  if (!cv || reduce || small) return;
+  let THREE;
+  try { THREE = await import('./vendor/three.module.min.js'); }
+  catch (_) { return; }  // fail silent: the CSS aura remains the backdrop
+
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 100); cam.position.z = 6;
+
+  const N = 1500, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i*3]   = (Math.random() - .5) * 18;
+    pos[i*3+1] = (Math.random() - .5) * 11;
+    pos[i*3+2] = (Math.random() - .5) * 6;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ size: 0.04, color: 0x6ea8fe, transparent: true,
+    opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pts = new THREE.Points(geo, mat); scene.add(pts);
+
+  let mx = 0, my = 0;
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(r.width, r.height, false);
+    cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+  }
+  resize(); addEventListener('resize', resize, { passive: true });
+  requestAnimationFrame(() => cv.classList.add('on'));
+
+  let visible = true;
+  new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(document.querySelector('.hero'));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) visible = false; });
+  (function tick(t) {
+    if (visible && !document.hidden) {
+      pts.rotation.y = t * 0.00004 + mx * 0.3;
+      pts.rotation.x = my * 0.22;
+      renderer.render(scene, cam);
+    }
+    requestAnimationFrame(tick);
+  })(0);
 })();
 </script>
 </body>
