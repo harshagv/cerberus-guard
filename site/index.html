@@ -7,148 +7,489 @@
 <meta name="description" content="Model-agnostic, authorization-first, three-team security validation: emulate, exploit, remediate — against your own assets, continuously." />
 <style>
   :root {
-    --bg: #0b0e14; --panel: #121722; --ink: #e8edf5; --muted: #9aa7bd;
-    --line: #223049; --accent: #6ea8fe; --good: #4fd18b; --warn: #f2b84b; --crit: #ff6b6b;
+    --bg: #07090f; --bg2: #0b0e14; --panel: #121722; --panel2: #161c2a;
+    --ink: #eef2f9; --muted: #96a3ba; --line: #1f2b42;
+    --accent: #6ea8fe; --accent2: #a78bfa; --good: #4fd18b; --warn: #f2b84b; --crit: #ff6b6b;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+    --ease: cubic-bezier(.22,.61,.36,1);
+    --ease-out: cubic-bezier(.16,1,.3,1);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; }
-  a { color: var(--accent); }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
-  header { border-bottom: 1px solid var(--line); background:
-    radial-gradient(900px 300px at 50% -120px, rgba(110,168,254,.18), transparent); }
-  .hero { padding: 72px 0 56px; text-align: center; }
-  .mark { font-family: var(--mono); letter-spacing: .3em; color: var(--muted); font-size: 13px; text-transform: uppercase; }
-  h1 { font-size: clamp(34px, 6vw, 56px); margin: 14px 0 8px; line-height: 1.05; }
-  .tag { font-size: 20px; color: var(--muted); margin: 0; }
-  .tag b { color: var(--ink); font-weight: 600; }
-  .cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 11px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--line); color: var(--ink); }
-  .btn.primary { background: var(--accent); color: #0b0e14; border-color: transparent; }
-  section { padding: 48px 0; border-bottom: 1px solid var(--line); }
-  h2 { font-size: 26px; margin: 0 0 6px; }
-  .lede { color: var(--muted); margin: 0 0 26px; }
-  .heads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .heads .card h3 { margin: 0 0 6px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-  .card .role { font-family: var(--mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .12em; }
-  .gate { margin-top: 18px; text-align: center; font-family: var(--mono); color: var(--muted); font-size: 14px; }
-  .pill { display:inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-family: var(--mono); border:1px solid var(--line); }
-  .pill.good { color: var(--good); border-color: rgba(79,209,139,.4); }
-  ul.clean { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-  ul.clean li { padding-left: 26px; position: relative; }
-  ul.clean li::before { content: "▹"; position: absolute; left: 4px; color: var(--accent); }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
-  code, pre { font-family: var(--mono); }
-  pre { background: #0a0d13; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow:auto; font-size: 13.5px; color: #cfe0ff; }
-  .flow { font-family: var(--mono); color: var(--muted); font-size: 14px; }
-  .flow b { color: var(--ink); }
-  footer { padding: 32px 0 56px; color: var(--muted); font-size: 14px; }
-  @media (max-width: 760px) { .heads, .cols { grid-template-columns: 1fr; } }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans);
+    line-height: 1.65; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---- scroll progress bar ---- */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); z-index: 100;
+    box-shadow: 0 0 12px rgba(110,168,254,.6);
+  }
+
+  /* ---- top nav ---- */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 90;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; transition: background .4s var(--ease), backdrop-filter .4s;
+  }
+  nav.scrolled { background: rgba(7,9,15,.72); backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid var(--line); }
+  nav .brand { font-family: var(--mono); letter-spacing: .22em; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+  nav .brand b { color: var(--ink); }
+  nav .links { display: flex; gap: 22px; font-size: 14px; }
+  nav .links a { color: var(--muted); position: relative; transition: color .3s; }
+  nav .links a::after { content:""; position:absolute; left:0; bottom:-4px; height:1px; width:0; background:var(--accent); transition:width .35s var(--ease-out); }
+  nav .links a:hover { color: var(--ink); } nav .links a:hover::after { width:100%; }
+  @media (max-width:720px){ nav .links{ display:none; } }
+
+  /* ---- hero ---- */
+  .hero { position: relative; min-height: 100vh; display: grid; place-items: center; text-align: center; overflow: hidden; }
+  .aura { position: absolute; inset: -30% -10% auto -10%; height: 140vh; z-index: 0; pointer-events: none; filter: blur(60px); opacity: .55; }
+  .aura::before, .aura::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(110,168,254,.0), rgba(110,168,254,.5), rgba(167,139,250,.45), rgba(79,209,139,.25), rgba(110,168,254,.0));
+    animation: spin 26s linear infinite;
+  }
+  .aura::after { animation-duration: 40s; animation-direction: reverse; opacity:.7; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .grid-bg {
+    position:absolute; inset:0; z-index:0; opacity:.14;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 54px 54px; mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 72%);
+  }
+  .hero-inner { position: relative; z-index: 2; padding: 0 20px; }
+  .eyebrow {
+    font-family: var(--mono); letter-spacing: .5em; font-size: 12px; text-transform: uppercase; color: var(--accent);
+    opacity: 0; transform: translateY(14px);
+  }
+  h1 { font-size: clamp(42px, 8vw, 92px); line-height: .98; letter-spacing: -.02em; margin: 18px 0 14px; font-weight: 650; }
+  h1 .word { display: inline-block; opacity: 0; transform: translateY(28px) rotateX(40deg); transform-origin: bottom; }
+  .sub { font-size: clamp(17px, 2.4vw, 22px); color: var(--muted); max-width: 620px; margin: 0 auto; opacity: 0; transform: translateY(18px); }
+  .sub b { color: var(--ink); font-weight: 600; }
+  .cta { margin-top: 34px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; opacity: 0; transform: translateY(18px); }
+  .btn {
+    position: relative; display: inline-flex; align-items:center; gap:8px; padding: 13px 22px; border-radius: 12px;
+    font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--ink);
+    transition: transform .25s var(--ease-out), border-color .3s, background .3s, box-shadow .3s; will-change: transform;
+  }
+  .btn.primary { background: linear-gradient(120deg, var(--accent), var(--accent2)); color: #07090f; border-color: transparent; }
+  .btn.primary:hover { box-shadow: 0 10px 40px -8px rgba(110,168,254,.6); }
+  .btn.ghost:hover { border-color: var(--accent); background: rgba(110,168,254,.08); }
+  .btn .arrow { transition: transform .3s var(--ease-out); }
+  .btn:hover .arrow { transform: translateX(4px); }
+
+  .scroll-hint { position:absolute; bottom: 28px; left:50%; transform: translateX(-50%); z-index:2; color: var(--muted); font-size:12px; letter-spacing:.2em; text-transform:uppercase; opacity:0; }
+  .scroll-hint .mouse { width:22px; height:36px; border:1.5px solid var(--muted); border-radius:12px; margin:8px auto 0; position:relative; }
+  .scroll-hint .mouse::before { content:""; position:absolute; top:6px; left:50%; width:3px; height:6px; border-radius:2px; background:var(--muted); transform:translateX(-50%); animation: wheel 1.6s var(--ease) infinite; }
+  @keyframes wheel { 0%{opacity:1; top:6px} 70%{opacity:0; top:16px} 100%{opacity:0} }
+
+  /* loaded state (hero intro) */
+  body.ready .eyebrow { opacity:1; transform:none; transition: all .8s var(--ease-out) .1s; }
+  body.ready h1 .word { opacity:1; transform:none; transition: all .9s var(--ease-out); }
+  body.ready .sub { opacity:1; transform:none; transition: all .9s var(--ease-out) .5s; }
+  body.ready .cta { opacity:1; transform:none; transition: all .9s var(--ease-out) .62s; }
+  body.ready .scroll-hint { opacity:.8; transition: opacity 1s ease 1.2s; }
+
+  /* ---- generic reveal ---- */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); will-change: opacity, transform; }
+  .reveal.in { opacity: 1; transform: none; }
+  .reveal.d1 { transition-delay: .08s; } .reveal.d2 { transition-delay: .16s; } .reveal.d3 { transition-delay: .24s; } .reveal.d4 { transition-delay:.32s; }
+
+  section { position: relative; padding: 120px 0; }
+  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing:.28em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  h2 { font-size: clamp(28px, 4.5vw, 46px); letter-spacing: -.02em; margin: 0 0 14px; line-height:1.08; }
+  .lede { color: var(--muted); max-width: 640px; font-size: 18px; margin: 0 0 40px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  @media (max-width:760px){ .cols { grid-template-columns: 1fr; gap: 26px; } section{ padding: 84px 0; } }
+  ul.clean { list-style:none; padding:0; margin:0; display:grid; gap:14px; }
+  ul.clean li { padding-left: 30px; position: relative; color: #c6d0e2; }
+  ul.clean li::before { content:""; position:absolute; left:4px; top:11px; width:8px; height:8px; border-radius:50%; background: linear-gradient(120deg,var(--accent),var(--accent2)); box-shadow:0 0 10px rgba(110,168,254,.6); }
+
+  /* ---- sticky three-heads scrollytelling ---- */
+  .scrolly { height: 340vh; position: relative; }
+  .scrolly .stage { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; overflow: hidden; }
+  .stage .bigword { position:absolute; z-index:0; font-size: clamp(90px, 24vw, 320px); font-weight: 800; letter-spacing:-.04em; color: transparent; -webkit-text-stroke: 1px rgba(150,163,186,.14); user-select:none; }
+  .stage .bigword span { position:absolute; left:50%; top:50%; transform: translate(-50%,-50%); white-space:nowrap; opacity:0; transition: opacity .5s var(--ease); }
+  .heads { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; width: min(960px, 92vw); }
+  @media (max-width:760px){ .heads { grid-template-columns: 1fr; } .scrolly{ height: 320vh; } }
+  .head {
+    background: linear-gradient(180deg, var(--panel), var(--panel2)); border: 1px solid var(--line); border-radius: 18px;
+    padding: 26px 22px; opacity: .22; transform: translateY(26px) scale(.97); transition: opacity .55s var(--ease), transform .55s var(--ease), border-color .55s, box-shadow .55s;
+  }
+  .head.active { opacity: 1; transform: none; border-color: rgba(110,168,254,.4); box-shadow: 0 30px 80px -40px rgba(110,168,254,.5); }
+  .head .num { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing:.14em; text-transform: uppercase; }
+  .head h3 { font-size: 26px; margin: 6px 0 4px; }
+  .head .verb { font-family: var(--mono); font-size: 13px; color: var(--accent2); margin-bottom: 12px; }
+  .head p { color: var(--muted); font-size: 15px; margin: 0; }
+  .rail { position:absolute; left: 50%; transform: translateX(-50%); bottom: 42px; z-index:3; display:flex; gap:10px; }
+  .rail i { width: 36px; height: 4px; border-radius: 3px; background: var(--line); overflow: hidden; position: relative; }
+  .rail i::after { content:""; position:absolute; inset:0; width:var(--f,0%); background: linear-gradient(90deg,var(--accent),var(--accent2)); transition: width .2s linear; }
+
+  /* ---- pipeline ---- */
+  .pipe-wrap { margin-top: 26px; }
+  .pipe { width: 100%; height: 120px; }
+  .pipe .track { fill:none; stroke: var(--line); stroke-width: 2.5; }
+  .pipe .flow { fill:none; stroke: url(#pg); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 240; filter: drop-shadow(0 0 6px rgba(110,168,254,.7)); }
+  .pipe .node circle { fill: var(--bg2); stroke: var(--line); stroke-width: 2; transition: stroke .4s, fill .4s; }
+  .pipe .node.lit circle { stroke: var(--accent); fill: #10203c; }
+  .pipe .node.retest.lit circle { stroke: var(--good); }
+  .pipe text { fill: var(--muted); font-family: var(--mono); font-size: 12px; text-anchor: middle; }
+  .pipe .node.lit text { fill: var(--ink); }
+
+  /* ---- terminal ---- */
+  .term { background: #080b11; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 40px 100px -50px rgba(0,0,0,.9); }
+  .term .bar { display:flex; align-items:center; gap:7px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.02); }
+  .term .bar i { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .term .bar .r{background:#ff5f57} .term .bar .y{background:#febc2e} .term .bar .g{background:#28c840}
+  .term .bar span { margin-left: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .term pre { margin:0; padding: 20px 22px; font-family: var(--mono); font-size: 14px; line-height: 1.75; color:#cfe0ff; overflow-x:auto; }
+  .term .line { display:block; opacity:0; transform: translateY(6px); }
+  .term .line.show { opacity:1; transform:none; transition: all .4s var(--ease-out); }
+  .term .ok { color: var(--good); } .term .dim{color:var(--muted)} .term .cr{color:var(--crit)} .term .ac{color:var(--accent)}
+
+  /* ---- stats ---- */
+  .stats { display:grid; grid-template-columns: repeat(4,1fr); gap: 18px; }
+  @media (max-width:760px){ .stats{ grid-template-columns: repeat(2,1fr);} }
+  .stat { background: var(--panel); border:1px solid var(--line); border-radius: 16px; padding: 24px 20px; text-align:center; transition: transform .4s var(--ease-out), border-color .4s; }
+  .stat:hover { transform: translateY(-5px); border-color: rgba(110,168,254,.4); }
+  .stat .n { font-size: clamp(34px, 5vw, 52px); font-weight: 700; letter-spacing:-.02em; background: linear-gradient(120deg, var(--ink), var(--accent)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color: transparent; }
+  .stat .l { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  /* ---- tilt cards ---- */
+  .tilt { transform-style: preserve-3d; transition: transform .2s var(--ease-out); }
+  .card { background: linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:18px; padding: 24px; height:100%; }
+  .card h3 { margin:0 0 8px; }
+
+  /* ---- phase table ---- */
+  table { width:100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align:left; padding: 14px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+  tbody tr { transition: background .3s; } tbody tr:hover { background: rgba(110,168,254,.05); }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding: 3px 11px; border-radius: 999px; font-size:12px; font-family: var(--mono); border:1px solid var(--line); color: var(--good); border-color: rgba(79,209,139,.35); }
+  .pill::before { content:""; width:6px; height:6px; border-radius:50%; background: var(--good); box-shadow:0 0 8px var(--good); animation: pulse 2s var(--ease) infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  footer { padding: 70px 0 90px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); text-align:center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal, .sub, .cta, .eyebrow, .head, .term .line { opacity:1 !important; transform:none !important; }
+    h1 .word { opacity:1 !important; transform:none !important; }
+    html { scroll-behavior: auto; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap hero">
-    <div class="mark">Cerberus&nbsp;Warden</div>
-    <h1>Three heads, one gate.</h1>
-    <p class="tag"><b>Emulate. Exploit. Remediate.</b> Continuous, authorized security validation against your own assets.</p>
+<div id="progress"></div>
+
+<nav id="nav">
+  <div class="brand"><b>Cerberus</b>&nbsp;Warden</div>
+  <div class="links">
+    <a href="#what">Overview</a>
+    <a href="#heads">The three heads</a>
+    <a href="#assurance">Assurance</a>
+    <a href="#status">Status</a>
+    <a href="https://github.com/harshagv/cerberus-warden">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="aura" data-parallax="0.25"></div>
+  <div class="grid-bg" data-parallax="0.12"></div>
+  <div class="hero-inner">
+    <div class="eyebrow">Cerberus&nbsp;Warden</div>
+    <h1 id="headline" aria-label="Three heads, one gate."></h1>
+    <p class="sub"><b>Emulate. Exploit. Remediate.</b> Continuous, authorized security validation — against the assets you own.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/harshagv/cerberus-warden">View the source</a>
-      <a class="btn" href="#how">How it works</a>
+      <a class="btn primary" href="https://github.com/harshagv/cerberus-warden">View the source <span class="arrow">→</span></a>
+      <a class="btn ghost" href="#heads">How it works</a>
     </div>
   </div>
+  <div class="scroll-hint">Scroll<div class="mouse"></div></div>
 </header>
 
 <main>
-  <section id="what" class="wrap" style="border:0;">
-    <h2>What it is</h2>
-    <p class="lede">A model-agnostic, authorization-first platform that stands up a disposable copy of your
-    environment, hunts for and confirms real vulnerabilities, fixes them on that copy, and proves each fix by
-    re-running the exact exploit — then scores your posture over time. It is for defenders validating assets they
-    own and are authorized to test. It is not a tool for unauthorized access.</p>
+  <section id="what" class="wrap">
+    <div class="kicker reveal">What it is</div>
+    <h2 class="reveal d1">A disposable copy of your world — hunted, fixed, and proven.</h2>
+    <p class="lede reveal d2">Cerberus Warden stands up an emulated copy of your environment, confirms real vulnerabilities, remediates them on that copy, and proves each fix by re-running the exact exploit — then scores your posture over time. For defenders validating assets they own. Not a tool for unauthorized access.</p>
     <div class="cols">
-      <div>
+      <div class="reveal d1">
         <h3>Authorization is the gate</h3>
         <ul class="clean">
-          <li>No run without a signed <code>scope.yaml</code>: in-scope assets, allowed techniques, a time window, and a named authorizing owner.</li>
-          <li>A deterministic control plane — scope guard, append-only hash-chained audit log, kill switch — wraps every single tool call. It is code, not an agent you can argue with.</li>
-          <li>Emulator by default. A live target needs an explicit in-scope asset and human approval. Fail closed.</li>
-          <li>All target output is treated as untrusted data. No DoS, no persistence, no exfiltration — refused in code.</li>
+          <li>No run without a signed <code>scope.yaml</code>: assets, allowed techniques, a time window, a named owner.</li>
+          <li>A deterministic control plane — scope guard, hash-chained audit log, kill switch — wraps every tool call. Code, not an agent you can argue with.</li>
+          <li>Emulator by default; a live target needs an in-scope asset and human approval. Fail closed.</li>
+          <li>All target output is untrusted data. No DoS, persistence, or exfiltration — refused in code.</li>
         </ul>
       </div>
-      <div>
+      <div class="reveal d2">
         <h3>Runs on any capable model</h3>
         <ul class="clean">
-          <li>A thin, in-process provider adapter — Anthropic, OpenAI-compatible, local Ollama/vLLM — with no gateway or proxy in the trust path.</li>
-          <li>The model per role is set in <code>models.yaml</code>, never hardcoded. API keys come only from the environment.</li>
+          <li>A thin in-process provider adapter — Anthropic, OpenAI-compatible, local Ollama/vLLM — no gateway in the trust path.</li>
+          <li>The model per role lives in <code>models.yaml</code>, never hardcoded. Keys only from the environment.</li>
           <li>Three runtime dependencies. Minimal attack surface by design.</li>
-          <li>The whole loop runs offline, with no model and no containers, via a deterministic probe playbook.</li>
+          <li>The whole loop runs offline — no model, no containers — via a deterministic probe playbook.</li>
         </ul>
       </div>
     </div>
   </section>
 
-  <section id="how" class="wrap" style="border-bottom:1px solid var(--line);">
-    <h2>The three teams</h2>
-    <p class="lede">Specialization lives in sub-roles inside a team — never in new top-level teams.</p>
-    <div class="heads">
-      <div class="card">
-        <div class="role">Head I · Test-Suite</div>
-        <h3>Emulate</h3>
-        <p>Stands up disposable, loopback-only ranges and drives a library of cited, validated probes. Fed by a research subsystem that ingests disclosed threat intel.</p>
+  <!-- scrollytelling: three heads -->
+  <div id="heads" class="scrolly">
+    <div class="stage">
+      <div class="bigword" aria-hidden="true">
+        <span data-word="0">EMULATE</span>
+        <span data-word="1">EXPLOIT</span>
+        <span data-word="2">REMEDIATE</span>
       </div>
-      <div class="card">
-        <div class="role">Head II · Finder</div>
-        <h3>Exploit</h3>
-        <p>Recon and exploit sub-roles confirm vulnerabilities with controlled, differential signals. A finding is real only when its probe reproduces deterministically.</p>
+      <div class="heads">
+        <article class="head" data-head="0">
+          <div class="num">Head I · Test-Suite</div>
+          <h3>Emulate</h3>
+          <div class="verb">stand up the range</div>
+          <p>Disposable, loopback-only ranges driven by a library of cited, validated probes — fed by a research subsystem that ingests disclosed threat intel.</p>
+        </article>
+        <article class="head" data-head="1">
+          <div class="num">Head II · Finder</div>
+          <h3>Exploit</h3>
+          <div class="verb">confirm, don't guess</div>
+          <p>Recon and exploit sub-roles confirm vulnerabilities with controlled, differential signals. A finding is real only when its probe reproduces deterministically.</p>
+        </article>
+        <article class="head" data-head="2">
+          <div class="num">Head III · Fixer</div>
+          <h3>Remediate</h3>
+          <div class="verb">prove the fix</div>
+          <p>Code-fix and detection sub-roles remediate on the emulated copy and ship Sigma/Semgrep/YARA detections. No fix is accepted until its exploit stops firing.</p>
+        </article>
       </div>
-      <div class="card">
-        <div class="role">Head III · Fixer</div>
-        <h3>Remediate</h3>
-        <p>Code-fix and detection sub-roles remediate on the emulated copy and ship Sigma/Semgrep/YARA detections. No fix is accepted until its exploit stops firing.</p>
-      </div>
+      <div class="rail"><i data-f="0"></i><i data-f="1"></i><i data-f="2"></i></div>
     </div>
-    <p class="gate">emulate&nbsp;→&nbsp;find&nbsp;→&nbsp;fix&nbsp;→&nbsp;<b style="color:var(--good)">retest</b>&nbsp;→&nbsp;score&nbsp;&nbsp;·&nbsp;&nbsp;one shared findings ledger, continuous loop</p>
+  </div>
+
+  <section class="wrap">
+    <div class="kicker reveal">One continuous loop</div>
+    <h2 class="reveal d1">Emulate → find → fix → retest → score.</h2>
+    <p class="lede reveal d2">One shared findings ledger. The fix is deployed to the emulated copy, and the loop re-tests until the exploit stops firing — then re-scores.</p>
+    <div class="pipe-wrap reveal d2">
+      <svg class="pipe" id="pipe" viewBox="0 0 1000 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#6ea8fe"/><stop offset="1" stop-color="#a78bfa"/>
+          </linearGradient>
+        </defs>
+        <path class="track" d="M60,60 H940"/>
+        <path class="flow" id="flow" d="M60,60 H940"/>
+        <g class="node" data-x="60"><circle cx="60" cy="60" r="12"/><text x="60" y="96">emulate</text></g>
+        <g class="node" data-x="280"><circle cx="280" cy="60" r="12"/><text x="280" y="96">find</text></g>
+        <g class="node" data-x="500"><circle cx="500" cy="60" r="12"/><text x="500" y="96">fix</text></g>
+        <g class="node retest" data-x="720"><circle cx="720" cy="60" r="12"/><text x="720" y="96">retest</text></g>
+        <g class="node" data-x="940"><circle cx="940" cy="60" r="12"/><text x="940" y="96">score</text></g>
+      </svg>
+    </div>
   </section>
 
   <section id="assurance" class="wrap">
-    <h2>Assurance, not a wall of CVSS</h2>
-    <p class="lede">Every confirmed finding passes a 7-Question / false-positive gate, gets one board-readable
-    business-risk number, maps to ATT&amp;CK/D3FEND, and feeds an attack-chain graph that composes low + low into
-    critical. A posture scorecard tracks the trend run over run.</p>
-    <pre>$ cerberus run engagements/demo --range web
-  [critical 100] web.access-control.bola       ✓ fixed
-  [critical 100] web.injection.sqli.boolean    ✓ fixed
-  [medium   64 ] web.xss.reflected             ✓ fixed
+    <div class="kicker reveal">Assurance, not a wall of CVSS</div>
+    <h2 class="reveal d1">Every finding earns one board-readable number.</h2>
+    <p class="lede reveal d2">A 7-Question / false-positive gate, business-impact scoring, ATT&amp;CK/D3FEND mapping, and an attack-chain graph that composes low + low into critical — tracked by a posture scorecard, run over run.</p>
+    <div class="term reveal d2">
+      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — run</span></div>
+      <pre id="termpre"><code>$ cerberus run engagements/demo --range web
+  [<span class="cr">critical</span> 100] web.access-control.bola       <span class="ok">✓ fixed</span>
+  [<span class="cr">critical</span> 100] web.injection.sqli.boolean    <span class="ok">✓ fixed</span>
+  [<span class="ac">medium</span>   64 ] web.xss.reflected             <span class="ok">✓ fixed</span>
 
-  iterations: 1  findings: 3  fixes verified: 3
-  risk number: 0  open critical: 0  open high: 0  coverage: 3/3</pre>
+  <span class="dim">iterations: 1  findings: 3  fixes verified: 3</span>
+  risk number: <span class="ok">0</span>  open critical: <span class="ok">0</span>  coverage: 3/3</code></pre>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="kicker reveal">By the numbers</div>
+    <h2 class="reveal d1">Small core. Proven end to end.</h2>
+    <div class="stats" style="margin-top:34px;">
+      <div class="stat reveal d1"><div class="n" data-count="297" data-suffix="">0</div><div class="l">tests passing</div></div>
+      <div class="stat reveal d2"><div class="n" data-count="3" data-suffix="">0</div><div class="l">runtime dependencies</div></div>
+      <div class="stat reveal d3"><div class="n" data-count="6" data-suffix="">0</div><div class="l">phases, all shipped</div></div>
+      <div class="stat reveal d4"><div class="n" data-count="0" data-suffix="" data-zero="true">0</div><div class="l">open risk after fixes</div></div>
+    </div>
   </section>
 
   <section id="status" class="wrap">
-    <h2>Build status</h2>
-    <p class="lede">Shipped in phases; each phase ends runnable.</p>
-    <table>
-      <thead><tr><th>Phase</th><th>Scope</th><th>State</th></tr></thead>
-      <tbody>
-        <tr><td>0</td><td>Safety spine: signed scope, guard, audit, kill switch</td><td><span class="pill good">done</span></td></tr>
-        <tr><td>1</td><td>Model-agnostic core, skill library, orchestration skeleton</td><td><span class="pill good">done</span></td></tr>
-        <tr><td>2</td><td>Disposable emulator ranges, one-command up/down</td><td><span class="pill good">done</span></td></tr>
-        <tr><td>3</td><td>Three teams, shared ledger, continuous re-test-on-fix loop</td><td><span class="pill good">done</span></td></tr>
-        <tr><td>4</td><td>Assurance gates, scoring, attack-chain graph, detections, scorecard</td><td><span class="pill good">done</span></td></tr>
-        <tr><td>5</td><td>Research engine, Claude Code profile, CI, this site</td><td><span class="pill good">done</span></td></tr>
-      </tbody>
-    </table>
+    <div class="kicker reveal">Build status</div>
+    <h2 class="reveal d1">v1 complete — shipped in phases, each one runnable.</h2>
+    <div class="reveal d2" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Phase</th><th>Scope</th><th>State</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>Safety spine: signed scope, guard, audit, kill switch</td><td><span class="pill">done</span></td></tr>
+          <tr><td>1</td><td>Model-agnostic core, skill library, orchestration skeleton</td><td><span class="pill">done</span></td></tr>
+          <tr><td>2</td><td>Disposable emulator ranges, one-command up/down</td><td><span class="pill">done</span></td></tr>
+          <tr><td>3</td><td>Three teams, shared ledger, continuous re-test-on-fix loop</td><td><span class="pill">done</span></td></tr>
+          <tr><td>4</td><td>Assurance gates, scoring, attack-chain graph, detections, scorecard</td><td><span class="pill">done</span></td></tr>
+          <tr><td>5</td><td>Research engine, Claude Code profile, CI, this site</td><td><span class="pill">done</span></td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </main>
 
-<footer class="wrap">
-  <p><b>Cerberus Warden</b> — for authorized, defensive security validation of your own assets. Built to run on any capable LLM.</p>
+<footer>
+  <div class="wrap">
+    <p><b>Cerberus Warden</b> — for authorized, defensive security validation of your own assets. Built to run on any capable LLM.</p>
+    <p style="margin-top:10px;"><a href="https://github.com/harshagv/cerberus-warden">github.com/harshagv/cerberus-warden</a></p>
+  </div>
 </footer>
+
+<script>
+(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // --- hero headline split into animated words ---
+  const headline = document.getElementById('headline');
+  ['Three', 'heads,', 'one', 'gate.'].forEach((w, i) => {
+    const s = document.createElement('span');
+    s.className = 'word'; s.textContent = w;
+    s.style.transitionDelay = (0.25 + i * 0.09) + 's';
+    headline.appendChild(s);
+    headline.appendChild(document.createTextNode(' '));
+  });
+  requestAnimationFrame(() => document.body.classList.add('ready'));
+
+  // --- scroll progress + nav state ---
+  const progress = document.getElementById('progress');
+  const nav = document.getElementById('nav');
+  const onScrollMisc = () => {
+    const h = document.documentElement;
+    const p = h.scrollTop / (h.scrollHeight - h.clientHeight || 1);
+    progress.style.width = (p * 100) + '%';
+    nav.classList.toggle('scrolled', h.scrollTop > 40);
+  };
+
+  // --- reveal on view ---
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // --- count-up stats ---
+  const countIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target, target = +el.dataset.count, suffix = el.dataset.suffix || '';
+      countIO.unobserve(el);
+      if (reduce || el.dataset.zero) { el.textContent = target + suffix; return; }
+      const dur = 1100, t0 = performance.now();
+      const tick = (t) => {
+        const k = Math.min(1, (t - t0) / dur), eased = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(target * eased) + suffix;
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }, { threshold: 0.6 });
+  document.querySelectorAll('[data-count]').forEach(el => countIO.observe(el));
+
+  // --- terminal: reveal lines sequentially ---
+  const pre = document.getElementById('termpre');
+  if (pre) {
+    const raw = pre.querySelector('code').innerHTML.split('\n');
+    pre.querySelector('code').innerHTML = raw.map(l => `<span class="line">${l || '&nbsp;'}</span>`).join('');
+    const lines = pre.querySelectorAll('.line');
+    const termIO = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        termIO.unobserve(e.target);
+        lines.forEach((ln, i) => setTimeout(() => ln.classList.add('show'), reduce ? 0 : i * 130));
+      });
+    }, { threshold: 0.4 });
+    termIO.observe(pre);
+  }
+
+  // --- scrollytelling: pinned three heads scrubbed by scroll ---
+  const scrolly = document.getElementById('heads');
+  const headsEls = [...document.querySelectorAll('.head')];
+  const rails = [...document.querySelectorAll('.rail i')];
+  const words = [...document.querySelectorAll('.bigword span')];
+  function updateScrolly() {
+    const rect = scrolly.getBoundingClientRect();
+    const total = scrolly.offsetHeight - window.innerHeight;
+    const p = Math.min(1, Math.max(0, -rect.top / (total || 1)));  // 0..1 through the section
+    const seg = p * 3;  // 0..3 across three heads
+    headsEls.forEach((h, i) => {
+      const local = Math.min(1, Math.max(0, seg - i));       // fill of this head
+      h.classList.toggle('active', seg >= i - 0.15 && seg < i + 1.15);
+      rails[i].style.setProperty('--f', (local * 100) + '%');
+    });
+    const idx = Math.min(2, Math.floor(seg));
+    words.forEach((w, i) => w.style.opacity = (i === idx ? 0.9 : 0));
+  }
+
+  // --- pipeline flow pulse + node lighting ---
+  const flow = document.getElementById('flow');
+  const pnodes = [...document.querySelectorAll('#pipe .node')];
+  let flowLen = 880;
+  if (flow) { try { flowLen = flow.getTotalLength(); } catch (_) {} flow.style.strokeDasharray = `10 ${flowLen}`; }
+  let pipeActive = false;
+  new IntersectionObserver((es) => es.forEach(e => pipeActive = e.isIntersecting), { threshold: .3 })
+    .observe(document.getElementById('pipe'));
+
+  // --- unified rAF loop ---
+  const parallax = [...document.querySelectorAll('[data-parallax]')];
+  let sy = window.scrollY;
+  const loop = (t) => {
+    // parallax
+    parallax.forEach(el => {
+      const f = +el.dataset.parallax;
+      el.style.transform = 'translateY(' + (sy * f).toFixed(1) + 'px)';
+    });
+    updateScrolly();
+    // pipeline
+    if (flow && !reduce) {
+      const period = 3600, k = (t % period) / period;
+      flow.style.strokeDashoffset = (flowLen * (1 - k)) + '';
+      const litIdx = Math.floor(k * 5 + 0.0001) % 5;
+      pnodes.forEach((n, i) => n.classList.toggle('lit', pipeActive && i <= (k * 5)));
+    } else if (flow) {
+      pnodes.forEach(n => n.classList.add('lit'));
+    }
+    requestAnimationFrame(loop);
+  };
+  const onScroll = () => { sy = window.scrollY; onScrollMisc(); };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', updateScrolly, { passive: true });
+  onScrollMisc(); requestAnimationFrame(loop);
+
+  if (reduce) return;  // skip pointer micro-interactions when motion is reduced
+
+  // --- magnetic buttons ---
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('pointermove', (e) => {
+      const r = btn.getBoundingClientRect();
+      btn.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.28}px)`;
+    });
+    btn.addEventListener('pointerleave', () => { btn.style.transform = ''; });
+  });
+
+  // --- pointer tilt on cards (heads + stat + cards) ---
+  document.querySelectorAll('.head, .stat').forEach(card => {
+    card.classList.add('tilt');
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const rx = ((e.clientY - r.top) / r.height - 0.5) * -8;
+      const ry = ((e.clientX - r.left) / r.width - 0.5) * 8;
+      card.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(6px)`;
+    });
+    card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+  });
+})();
+</script>
 </body>
 </html>
