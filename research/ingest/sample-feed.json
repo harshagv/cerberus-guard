@@ -1,0 +1,22 @@
+[
+  {
+    "id": "SAMPLE-SQLI-2026",
+    "kind": "report",
+    "title": "Boolean-based SQL injection in a product search endpoint",
+    "url": "https://owasp.org/www-community/attacks/SQL_Injection",
+    "summary": "A search parameter concatenated into a SQL string lets a true-for-all condition return every row.",
+    "technique_hint": "web.injection.sqli.boolean",
+    "published": "2026-11-20",
+    "tags": ["web", "injection", "demo"]
+  },
+  {
+    "id": "SAMPLE-XSS-2026",
+    "kind": "report",
+    "title": "Reflected XSS via an unencoded greeting parameter",
+    "url": "https://owasp.org/www-community/attacks/xss/",
+    "summary": "A name parameter is written into HTML without context-aware output encoding.",
+    "technique_hint": "web.xss.reflected",
+    "published": "2026-11-22",
+    "tags": ["web", "xss", "demo"]
+  }
+]

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cerberus Warden — three heads, one gate</title>
+<meta name="description" content="Model-agnostic, authorization-first, three-team security validation: emulate, exploit, remediate — against your own assets, continuously." />
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #121722; --ink: #e8edf5; --muted: #9aa7bd;
+    --line: #223049; --accent: #6ea8fe; --good: #4fd18b; --warn: #f2b84b; --crit: #ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header { border-bottom: 1px solid var(--line); background:
+    radial-gradient(900px 300px at 50% -120px, rgba(110,168,254,.18), transparent); }
+  .hero { padding: 72px 0 56px; text-align: center; }
+  .mark { font-family: var(--mono); letter-spacing: .3em; color: var(--muted); font-size: 13px; text-transform: uppercase; }
+  h1 { font-size: clamp(34px, 6vw, 56px); margin: 14px 0 8px; line-height: 1.05; }
+  .tag { font-size: 20px; color: var(--muted); margin: 0; }
+  .tag b { color: var(--ink); font-weight: 600; }
+  .cta { margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; border: 1px solid var(--line); color: var(--ink); }
+  .btn.primary { background: var(--accent); color: #0b0e14; border-color: transparent; }
+  section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 26px; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 26px; }
+  .heads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .heads .card h3 { margin: 0 0 6px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card .role { font-family: var(--mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .12em; }
+  .gate { margin-top: 18px; text-align: center; font-family: var(--mono); color: var(--muted); font-size: 14px; }
+  .pill { display:inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-family: var(--mono); border:1px solid var(--line); }
+  .pill.good { color: var(--good); border-color: rgba(79,209,139,.4); }
+  ul.clean { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  ul.clean li { padding-left: 26px; position: relative; }
+  ul.clean li::before { content: "▹"; position: absolute; left: 4px; color: var(--accent); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  code, pre { font-family: var(--mono); }
+  pre { background: #0a0d13; border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow:auto; font-size: 13.5px; color: #cfe0ff; }
+  .flow { font-family: var(--mono); color: var(--muted); font-size: 14px; }
+  .flow b { color: var(--ink); }
+  footer { padding: 32px 0 56px; color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) { .heads, .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div class="mark">Cerberus&nbsp;Warden</div>
+    <h1>Three heads, one gate.</h1>
+    <p class="tag"><b>Emulate. Exploit. Remediate.</b> Continuous, authorized security validation against your own assets.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/harshagv/cerberus-warden">View the source</a>
+      <a class="btn" href="#how">How it works</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="what" class="wrap" style="border:0;">
+    <h2>What it is</h2>
+    <p class="lede">A model-agnostic, authorization-first platform that stands up a disposable copy of your
+    environment, hunts for and confirms real vulnerabilities, fixes them on that copy, and proves each fix by
+    re-running the exact exploit — then scores your posture over time. It is for defenders validating assets they
+    own and are authorized to test. It is not a tool for unauthorized access.</p>
+    <div class="cols">
+      <div>
+        <h3>Authorization is the gate</h3>
+        <ul class="clean">
+          <li>No run without a signed <code>scope.yaml</code>: in-scope assets, allowed techniques, a time window, and a named authorizing owner.</li>
+          <li>A deterministic control plane — scope guard, append-only hash-chained audit log, kill switch — wraps every single tool call. It is code, not an agent you can argue with.</li>
+          <li>Emulator by default. A live target needs an explicit in-scope asset and human approval. Fail closed.</li>
+          <li>All target output is treated as untrusted data. No DoS, no persistence, no exfiltration — refused in code.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Runs on any capable model</h3>
+        <ul class="clean">
+          <li>A thin, in-process provider adapter — Anthropic, OpenAI-compatible, local Ollama/vLLM — with no gateway or proxy in the trust path.</li>
+          <li>The model per role is set in <code>models.yaml</code>, never hardcoded. API keys come only from the environment.</li>
+          <li>Three runtime dependencies. Minimal attack surface by design.</li>
+          <li>The whole loop runs offline, with no model and no containers, via a deterministic probe playbook.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="wrap" style="border-bottom:1px solid var(--line);">
+    <h2>The three teams</h2>
+    <p class="lede">Specialization lives in sub-roles inside a team — never in new top-level teams.</p>
+    <div class="heads">
+      <div class="card">
+        <div class="role">Head I · Test-Suite</div>
+        <h3>Emulate</h3>
+        <p>Stands up disposable, loopback-only ranges and drives a library of cited, validated probes. Fed by a research subsystem that ingests disclosed threat intel.</p>
+      </div>
+      <div class="card">
+        <div class="role">Head II · Finder</div>
+        <h3>Exploit</h3>
+        <p>Recon and exploit sub-roles confirm vulnerabilities with controlled, differential signals. A finding is real only when its probe reproduces deterministically.</p>
+      </div>
+      <div class="card">
+        <div class="role">Head III · Fixer</div>
+        <h3>Remediate</h3>
+        <p>Code-fix and detection sub-roles remediate on the emulated copy and ship Sigma/Semgrep/YARA detections. No fix is accepted until its exploit stops firing.</p>
+      </div>
+    </div>
+    <p class="gate">emulate&nbsp;→&nbsp;find&nbsp;→&nbsp;fix&nbsp;→&nbsp;<b style="color:var(--good)">retest</b>&nbsp;→&nbsp;score&nbsp;&nbsp;·&nbsp;&nbsp;one shared findings ledger, continuous loop</p>
+  </section>
+
+  <section id="assurance" class="wrap">
+    <h2>Assurance, not a wall of CVSS</h2>
+    <p class="lede">Every confirmed finding passes a 7-Question / false-positive gate, gets one board-readable
+    business-risk number, maps to ATT&amp;CK/D3FEND, and feeds an attack-chain graph that composes low + low into
+    critical. A posture scorecard tracks the trend run over run.</p>
+    <pre>$ cerberus run engagements/demo --range web
+  [critical 100] web.access-control.bola       ✓ fixed
+  [critical 100] web.injection.sqli.boolean    ✓ fixed
+  [medium   64 ] web.xss.reflected             ✓ fixed
+
+  iterations: 1  findings: 3  fixes verified: 3
+  risk number: 0  open critical: 0  open high: 0  coverage: 3/3</pre>
+  </section>
+
+  <section id="status" class="wrap">
+    <h2>Build status</h2>
+    <p class="lede">Shipped in phases; each phase ends runnable.</p>
+    <table>
+      <thead><tr><th>Phase</th><th>Scope</th><th>State</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>Safety spine: signed scope, guard, audit, kill switch</td><td><span class="pill good">done</span></td></tr>
+        <tr><td>1</td><td>Model-agnostic core, skill library, orchestration skeleton</td><td><span class="pill good">done</span></td></tr>
+        <tr><td>2</td><td>Disposable emulator ranges, one-command up/down</td><td><span class="pill good">done</span></td></tr>
+        <tr><td>3</td><td>Three teams, shared ledger, continuous re-test-on-fix loop</td><td><span class="pill good">done</span></td></tr>
+        <tr><td>4</td><td>Assurance gates, scoring, attack-chain graph, detections, scorecard</td><td><span class="pill good">done</span></td></tr>
+        <tr><td>5</td><td>Research engine, Claude Code profile, CI, this site</td><td><span class="pill good">done</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p><b>Cerberus Warden</b> — for authorized, defensive security validation of your own assets. Built to run on any capable LLM.</p>
+</footer>
+</body>
+</html>

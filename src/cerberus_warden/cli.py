@@ -202,6 +202,35 @@ def cmd_skills_match(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_research_cycle(a: argparse.Namespace) -> int:
+    from .research import FileSource, ResearchPaths, run_cycle
+
+    sources = [FileSource(a.sources)]
+    paths = ResearchPaths.under(a.research_root, a.skills or LIBRARY_ROOT)
+    result = run_cycle(sources, paths, promote=a.promote)
+    s = result.summary()
+    mode = "PROMOTE (library updated)" if a.promote else "dry run (no library changes)"
+    print(f"  mode:        {mode}")
+    print(f"  ingested:    {s['ingested']} cited item(s) -> {paths.knowledge_base}")
+    print(f"  candidates:  {s['candidates']}")
+    if s["promoted"]:
+        print(f"  promoted:    {', '.join(s['promoted'])}")
+    for q in s["quarantined"]:
+        print(f"  quarantined: {q['id']} — {q['reason']}")
+    print(f"  digest:      {s['digest']}")
+    if not a.promote and any(c.status.value == "validated" for c in result.candidates):
+        print("\n  validated candidates are ready; re-run with --promote (human review) to merge.")
+    return _ok("research cycle complete")
+
+
+def cmd_research_digest(a: argparse.Namespace) -> int:
+    digests = sorted(Path(a.research_root).glob("digests/digest-*.md"))
+    if not digests:
+        return _fail(f"no digests under {Path(a.research_root) / 'digests'}; run `research cycle` first")
+    print(digests[-1].read_text())
+    return _ok(f"latest digest: {digests[-1]}")
+
+
 def _print_handle(h) -> None:
     print(f"  range:   {h.range_id} ({h.provisioner})")
     print(f"  status:  {h.status}" + (f" — {h.message}" if h.message else ""))
@@ -363,6 +392,18 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--dir")
     s.add_argument("--limit", type=int, default=5)
     s.set_defaults(fn=cmd_skills_match)
+
+    research = sub.add_parser("research", help="threat-intel research engine (feeds the Test-Suite)")
+    research_sub = research.add_subparsers(dest="sub", required=True)
+    s = research_sub.add_parser("cycle", help="ingest -> synthesize -> validate -> digest (promote is opt-in)")
+    s.add_argument("--sources", default="research/ingest", help="directory of JSON feed files")
+    s.add_argument("--research-root", default="research", help="where the knowledge base, quarantine and digests live")
+    s.add_argument("--skills", help="skill library to promote into (default: bundled library)")
+    s.add_argument("--promote", action="store_true", help="merge validated candidates into the library (human review)")
+    s.set_defaults(fn=cmd_research_cycle)
+    s = research_sub.add_parser("digest", help="print the latest research digest")
+    s.add_argument("--research-root", default="research")
+    s.set_defaults(fn=cmd_research_digest)
 
     s = sub.add_parser("run", help="run the full emulate -> find -> fix -> retest -> score loop")
     s.add_argument("engagement")

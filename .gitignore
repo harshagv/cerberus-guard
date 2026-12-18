@@ -22,6 +22,12 @@ engagements/*
 # Kill-switch sentinels
 KILL
 
+# Research engine: generated outputs. Keep the dropped-in feeds and the README.
+research/knowledge-base/
+research/quarantine/
+research/digests/
+research/synthesize/
+
 # macOS
 .DS_Store
 

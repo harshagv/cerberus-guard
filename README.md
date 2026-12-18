@@ -12,7 +12,7 @@ It runs on any capable LLM (Qwen, DeepSeek, GLM, OpenAI, Claude, or local models
 Ollama/vLLM) through a thin in-process provider adapter. An optional Claude Code profile
 is one frontend, not the foundation.
 
-## Status: Phase 4 (assurance + scoring)
+## Status: v1 complete (all phases shipped)
 
 | Phase | Scope | State |
 |---|---|---|
@@ -21,7 +21,11 @@ is one frontend, not the foundation.
 | 2 | Emulator ranges (web, API, identity, cloud-IaC, K8s, LLM app), one-command up/down | **done** |
 | 3 | Orchestrator + three teams, shared findings ledger, continuous loop with re-test on fix | **done** |
 | 4 | FP + 7-Question gate, business-impact severity, ATT&CK/D3FEND, attack-chain graph, detections, scorecard | **done** |
-| 5 | Research engine, Claude Code profile, CI, site | next |
+| 5 | Research engine, Claude Code profile, GitHub Actions CI, static site | **done** |
+
+**Definition of Done** (checked in CI by [`scripts/ci_full_loop.py`](scripts/ci_full_loop.py)): a clean
+environment stands up the bundled emulator, finds and confirms vulnerabilities, deploys fixes, re-test-verifies
+every fix, and emits an evidence pack, detections, and a posture scorecard — with an intact audit chain.
 
 ## Architecture
 
@@ -137,15 +141,33 @@ src/cerberus_warden/
   emulator/        range schema (loopback-enforced), provisioners, bundled vulnerable targets
   teams/           Test-Suite/Finder/Fixer nodes, probe suite, HTTP tool, agent loop, orchestrator
   assurance/       7-Question/FP gate, severity, ATT&CK/D3FEND, attack-chain graph, detections, scorecard
+  research/        ingest (cited feeds) → synthesize → validate-in-range → promote → digest
   cli.py
 schemas/scope.schema.json   generated from the pydantic model
 models.yaml                 role → model wiring
 skills/<layer>/<id>/SKILL.md  provider-neutral skills (think/hunt/perimeter/ship authored)
 emulator/<id>/range.yaml      disposable ranges (web, api, identity, cloud-iac, k8s, llm-app)
 engagements/_template/      scope.yaml + findings/ evidence/ fixes/ reports/
-research/ rules/ scorecard/   (filled in Phases 3–5)
-profiles/claude-code/       optional Claude Code frontend (Phase 5)
+research/ingest/            drop cited JSON feeds here (knowledge-base/, digests/ generated)
+profiles/claude-code/       optional Claude Code frontend: scope-guard hook, agents, commands
+scripts/ci_full_loop.py     end-to-end Definition-of-Done check (run in CI)
+site/index.html             static project site
+.github/workflows/ci.yml    tests (3.11–3.13), full-loop smoke, dependency audit
 ```
+
+## Research engine
+
+The research subsystem turns disclosed threat intel into cited, range-validated skills that
+feed the Test-Suite — it is a subsystem, not a fourth team. Promotion into the live library is
+gated on human review.
+
+```bash
+.venv/bin/cerberus research cycle --sources research/ingest            # dry run: ingest → synthesize → validate → digest
+.venv/bin/cerberus research cycle --sources research/ingest --promote  # merge validated candidates (after review)
+```
+
+A candidate is trusted only if it is cited and **reproduces in a range**; anything else is
+quarantined. See [research/README.md](research/README.md).
 
 See [AUTHORIZATION.md](AUTHORIZATION.md) for how scope and signing work, and
 [SECURITY.md](SECURITY.md) for the guardrails, known limits, and dependency policy.
