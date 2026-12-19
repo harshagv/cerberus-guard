@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from cerberus_warden import emulator
-from cerberus_warden.emulator.ranges import LIBRARY_ROOT, RangeLoadError, discover, load_manifest
-from cerberus_warden.emulator.provision import ComposeBackend, KindBackend, ProvisionError, TerraformBackend
-from cerberus_warden.emulator.schema import RangeManifest
-from cerberus_warden.emulator.targets import llmapp, webapp
+from cerberus_guard import emulator
+from cerberus_guard.emulator.ranges import LIBRARY_ROOT, RangeLoadError, discover, load_manifest
+from cerberus_guard.emulator.provision import ComposeBackend, KindBackend, ProvisionError, TerraformBackend
+from cerberus_guard.emulator.schema import RangeManifest
+from cerberus_guard.emulator.targets import llmapp, webapp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,7 +30,7 @@ def q(term: str) -> str:
 
 def base_range(**over) -> dict:
     d = {
-        "api_version": "cerberus-warden/emulator-v1",
+        "api_version": "cerberus-guard/emulator-v1",
         "kind": "Range",
         "id": "r",
         "name": "R",
@@ -186,8 +186,8 @@ class FakeRunner:
 
 
 def test_compose_backend_builds_commands(tmp_path, monkeypatch):
-    monkeypatch.setattr("cerberus_warden.emulator.provision.shutil.which", lambda n: "/usr/bin/docker")
-    monkeypatch.setattr("cerberus_warden.emulator.provision._poll_health", lambda *a, **k: True)
+    monkeypatch.setattr("cerberus_guard.emulator.provision.shutil.which", lambda n: "/usr/bin/docker")
+    monkeypatch.setattr("cerberus_guard.emulator.provision._poll_health", lambda *a, **k: True)
     runner = FakeRunner()
     h = emulator.up("api", runtime_root=tmp_path, compose=ComposeBackend(runner), library_root=LIBRARY_ROOT)
     assert h.status == "running"
@@ -198,14 +198,14 @@ def test_compose_backend_builds_commands(tmp_path, monkeypatch):
 
 
 def test_compose_up_failure_reports_error(tmp_path, monkeypatch):
-    monkeypatch.setattr("cerberus_warden.emulator.provision.shutil.which", lambda n: "/usr/bin/docker")
+    monkeypatch.setattr("cerberus_guard.emulator.provision.shutil.which", lambda n: "/usr/bin/docker")
     runner = FakeRunner(returncode=1, stderr="boom")
     h = emulator.up("api", runtime_root=tmp_path, compose=ComposeBackend(runner), library_root=LIBRARY_ROOT)
     assert h.status == "error" and "boom" in h.message
 
 
 def test_terraform_backend_commands(tmp_path, monkeypatch):
-    monkeypatch.setattr("cerberus_warden.emulator.provision.shutil.which", lambda n: "/usr/bin/terraform")
+    monkeypatch.setattr("cerberus_guard.emulator.provision.shutil.which", lambda n: "/usr/bin/terraform")
     runner = FakeRunner()
     emulator.up("cloud-iac", runtime_root=tmp_path, terraform=TerraformBackend(runner))
     subcmds = {c[1] for c, _ in runner.calls}  # the terraform subcommand
@@ -215,7 +215,7 @@ def test_terraform_backend_commands(tmp_path, monkeypatch):
 
 
 def test_kind_backend_commands(tmp_path, monkeypatch):
-    monkeypatch.setattr("cerberus_warden.emulator.provision.shutil.which", lambda n: "/usr/bin/kind")
+    monkeypatch.setattr("cerberus_guard.emulator.provision.shutil.which", lambda n: "/usr/bin/kind")
     runner = FakeRunner()
     emulator.up("k8s", runtime_root=tmp_path, kind=KindBackend(runner))
     assert any(c[:3] == ["kind", "create", "cluster"] for c, _ in runner.calls)
@@ -223,6 +223,6 @@ def test_kind_backend_commands(tmp_path, monkeypatch):
 
 
 def test_compose_missing_tool_fails_closed(tmp_path, monkeypatch):
-    monkeypatch.setattr("cerberus_warden.emulator.provision.shutil.which", lambda n: None)
+    monkeypatch.setattr("cerberus_guard.emulator.provision.shutil.which", lambda n: None)
     with pytest.raises(ProvisionError, match="not installed"):
         ComposeBackend(FakeRunner()).up(load_manifest(LIBRARY_ROOT / "api"), LIBRARY_ROOT / "api", 8080)

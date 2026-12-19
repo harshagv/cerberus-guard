@@ -1,8 +1,8 @@
-# Cerberus Warden
+# Cerberus Guard
 
 > Three heads, one gate: emulate, exploit, remediate.
 
-Cerberus Warden is a model-agnostic, authorization-first security-validation platform.
+Cerberus Guard is a model-agnostic, authorization-first security-validation platform.
 Three agent teams (Test-Suite, Finder, Fixer) stand up an emulated copy of a target, hunt
 it, fix what they find, and re-test it. A deterministic control plane keeps every action
 in scope and audited. It is for organizations testing **their own** assets under a signed
@@ -131,7 +131,7 @@ the posture scorecard and its run-over-run trend:
 ## Layout
 
 ```
-src/cerberus_warden/
+src/cerberus_guard/
   governance/      scope schema, signing, scope guard, audit log, kill switch,
                    approvals, rate limits, redaction, untrusted-content wrapper,
                    and the ControlPlane that composes them

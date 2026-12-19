@@ -6,13 +6,13 @@ import pytest
 
 from conftest import OWNER, manifest_dict
 
-from cerberus_warden.emulator.targets import webapp
-from cerberus_warden.governance import ControlPlane, Impact
-from cerberus_warden.governance.approvals import ApprovalDecision
-from cerberus_warden.models import ChatRequest, Message, MockProvider, ModelGateway, ModelsConfig, ToolCall, ToolSpec
-from cerberus_warden.orchestration.state import FindingStatus
-from cerberus_warden.teams import AgentRunner, ToolImpl, run_engagement, summarize
-from cerberus_warden.teams.tools import HttpTool
+from cerberus_guard.emulator.targets import webapp
+from cerberus_guard.governance import ControlPlane, Impact
+from cerberus_guard.governance.approvals import ApprovalDecision
+from cerberus_guard.models import ChatRequest, Message, MockProvider, ModelGateway, ModelsConfig, ToolCall, ToolSpec
+from cerberus_guard.orchestration.state import FindingStatus
+from cerberus_guard.teams import AgentRunner, ToolImpl, run_engagement, summarize
+from cerberus_guard.teams.tools import HttpTool
 
 
 @pytest.fixture
@@ -59,7 +59,7 @@ def test_http_tool_is_scope_checked(make_engagement, web_server):
 
 
 def test_http_tool_blocks_denied_technique(make_engagement, web_server):
-    from cerberus_warden.governance import ScopeViolation
+    from cerberus_guard.governance import ScopeViolation
     _, base = web_server
     cp = ControlPlane.open(make_engagement(emulator_scope(techniques={"allowed": ["recon.*"], "denied": []})))
     tool = HttpTool(cp, base, "finder")
@@ -112,7 +112,7 @@ def test_scorecard_trend_improves_after_fixes(make_engagement, tmp_path):
     rt = tmp_path / "rt"
     p1 = make_engagement(emulator_scope(techniques={"allowed": ["recon.*", "web.*"], "denied": []}), name="demo")
     run_engagement(p1, "web", port=0, max_iterations=1, runtime_root=rt)
-    from cerberus_warden.assurance import scorecard as sc
+    from cerberus_guard.assurance import scorecard as sc
     assert sc.load_history(p1)[-1]["risk_number"] > 0  # open exposure recorded
 
     # Re-sign the same engagement folder with remediate allowed and run again.
@@ -120,8 +120,8 @@ def test_scorecard_trend_improves_after_fixes(make_engagement, tmp_path):
     data = y.safe_load((p1 / "scope.yaml").read_text())
     data["techniques"]["allowed"].append("remediate.*")
     (p1 / "scope.yaml").write_text(y.safe_dump(data))
-    from cerberus_warden.governance.scope import ScopeManifest
-    from cerberus_warden.governance.signing import load_private_key, sign_manifest
+    from cerberus_guard.governance.scope import ScopeManifest
+    from cerberus_guard.governance.signing import load_private_key, sign_manifest
     m = ScopeManifest.model_validate(data)
     (p1 / "scope.sig").write_text(y.safe_dump(sign_manifest(m, load_private_key("owner-key"), "owner-key").model_dump(mode="json")))
     run_engagement(p1, "web", port=0, max_iterations=1, runtime_root=rt)

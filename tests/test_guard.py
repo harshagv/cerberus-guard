@@ -4,7 +4,7 @@ import pytest
 
 from conftest import fake_resolver, manifest
 
-from cerberus_warden.governance.guard import Action, Approval, Impact, ScopeGuard
+from cerberus_guard.governance.guard import Action, Approval, Impact, ScopeGuard
 
 
 def guard(m=None, **kw):

@@ -1,7 +1,7 @@
 # Authorization
 
-Cerberus Warden tests only assets that a named owner has authorized in writing.
-That rule is enforced in code by the control plane in `src/cerberus_warden/governance/`.
+Cerberus Guard tests only assets that a named owner has authorized in writing.
+That rule is enforced in code by the control plane in `src/cerberus_guard/governance/`.
 It is not a team or an agent, and no model can talk its way around it.
 
 ## The gate: `engagements/<name>/scope.yaml` + `scope.sig`
@@ -27,22 +27,22 @@ to assets, techniques, window, mode, or limits invalidates it.
 
 - **Authorizing owner**: a person with authority over the assets (asset owner, CISO,
   or delegate). They hold an Ed25519 private key and sign the manifest.
-- **Operator**: runs Cerberus Warden. Their trust store
-  (`$CW_HOME/trusted_authorizers.yaml`, default `~/.config/cerberus-warden/`) lists
+- **Operator**: runs Cerberus Guard. Their trust store
+  (`$CW_HOME/trusted_authorizers.yaml`, default `~/.config/cerberus-guard/`) lists
   which public keys they accept, and the owner email each key belongs to.
 - Keys and the trust store live **outside the repository**. Nothing inside an
   engagement folder can add trust.
 
 ```bash
 # Owner, once:
-python -m cerberus_warden keys generate --key-id alice-2026 --owner-email alice@example.com
+python -m cerberus_guard keys generate --key-id alice-2026 --owner-email alice@example.com
 # Operator adds the owner's public key (or pass --trust above when owner == operator):
-python -m cerberus_warden keys trust --key-id alice-2026 --owner-email alice@example.com --public-key <base64>
+python -m cerberus_guard keys trust --key-id alice-2026 --owner-email alice@example.com --public-key <base64>
 # Per engagement:
-python -m cerberus_warden engagement new acme-q1
+python -m cerberus_guard engagement new acme-q1
 #   ...edit engagements/acme-q1/scope.yaml...
-python -m cerberus_warden scope sign engagements/acme-q1 --key-id alice-2026
-python -m cerberus_warden scope verify engagements/acme-q1
+python -m cerberus_guard scope sign engagements/acme-q1 --key-id alice-2026
+python -m cerberus_guard scope verify engagements/acme-q1
 ```
 
 ## What the scope controls
@@ -77,17 +77,17 @@ one, and in non-interactive runs the answer is always no:
 Before every active action, the control plane writes a `deconfliction` record (asset,
 technique, window, authorizing owner, time) to the engagement's `audit.log`. Then it
 writes the action itself. The log is append-only JSONL with a SHA-256 hash chain
-(`python -m cerberus_warden audit verify <dir>`). If the audit entry cannot be written,
+(`python -m cerberus_guard audit verify <dir>`). If the audit entry cannot be written,
 the action does not run.
 
 ## Kill switch
 
-`python -m cerberus_warden kill --reason "..."` (global) or
+`python -m cerberus_guard kill --reason "..."` (global) or
 `--engagement engagements/<name>` halts every team at its next action. An in-process
 trip cannot be reset during that run. Releasing a file kill switch needs an interactive
 confirmation.
 
 ## Refusals
 
-Cerberus Warden refuses to help with unauthorized access. A request for a target that is
+Cerberus Guard refuses to help with unauthorized access. A request for a target that is
 not in a signed, current scope is blocked and logged.

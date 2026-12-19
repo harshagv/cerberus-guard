@@ -2,7 +2,7 @@
 
 The research engine turns disclosed threat intel into cited, range-validated skills. It is a
 subsystem that feeds the Test-Suite team — not a fourth team. Code lives in
-`src/cerberus_warden/research/`; this directory holds its data.
+`src/cerberus_guard/research/`; this directory holds its data.
 
 ```
 research/

@@ -38,11 +38,11 @@ def _sigma(finding_id: str, technique: str, title: str) -> str:
     else:
         detection["selection"] = {"cs-method": ["GET", "POST"]}
     rule = {
-        "title": f"Cerberus Warden: {title}",
+        "title": f"Cerberus Guard: {title}",
         "id": f"cw-{finding_id}",
         "status": "experimental",
         "description": f"Signature for {technique} (auto-authored; tune before production).",
-        "references": [f"cerberus-warden finding {finding_id}"],
+        "references": [f"cerberus-guard finding {finding_id}"],
         "logsource": {"category": "webserver"},
         "detection": detection,
         "level": "high",
@@ -118,7 +118,7 @@ def emit_for_finding(finding_id: str, technique: str, title: str) -> list[Detect
 def write_detections(finding_id: str, technique: str, title: str, out_root: Path | str) -> list[str]:
     out_root = Path(out_root)
     written: list[str] = []
-    header = f"# Auto-authored by Cerberus Warden {dt.date.today().isoformat()} for finding {finding_id}\n"
+    header = f"# Auto-authored by Cerberus Guard {dt.date.today().isoformat()} for finding {finding_id}\n"
     for det in emit_for_finding(finding_id, technique, title):
         path = out_root / det.filename
         path.parent.mkdir(parents=True, exist_ok=True)

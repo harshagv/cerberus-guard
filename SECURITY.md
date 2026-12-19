@@ -1,9 +1,9 @@
 # Security
 
-## Reporting a vulnerability in Cerberus Warden
+## Reporting a vulnerability in Cerberus Guard
 
 Please report vulnerabilities privately through GitHub Security Advisories on
-`github.com/harshagv/cerberus-warden` ("Report a vulnerability"). Do not open public
+`github.com/harshagv/cerberus-guard` ("Report a vulnerability"). Do not open public
 issues for security bugs. We aim to acknowledge within 3 business days.
 
 The most important classes for this project are, in order:

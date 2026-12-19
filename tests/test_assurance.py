@@ -2,7 +2,7 @@ import yaml
 
 import pytest
 
-from cerberus_warden.assurance import (
+from cerberus_guard.assurance import (
     attack,
     chaingraph,
     detections,
@@ -10,7 +10,7 @@ from cerberus_warden.assurance import (
     scorecard,
     severity,
 )
-from cerberus_warden.orchestration.state import Finding, FindingStatus, Ledger, RunState
+from cerberus_guard.orchestration.state import Finding, FindingStatus, Ledger, RunState
 
 
 # -- severity ------------------------------------------------------------------------

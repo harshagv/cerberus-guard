@@ -6,7 +6,7 @@ scope guard and audit log stay in the Python control plane, and the profile's
 `PreToolUse` hook only calls into it.
 
 It lives here, not at the repository root's `.claude/`, so that developing Cerberus
-Warden with Claude Code doesn't load the product's own hooks into the build session.
+Guard with Claude Code doesn't load the product's own hooks into the build session.
 
 ## Contents
 
@@ -23,9 +23,9 @@ Warden with Claude Code doesn't load the product's own hooks into the build sess
 
 ```bash
 profiles/claude-code/install.sh /path/to/workspace   # defaults to the current directory
-pip install -e .                                      # make cerberus_warden importable
+pip install -e .                                      # make cerberus_guard importable
 export CW_ENGAGEMENT=engagements/<your-engagement>    # authorized, signed scope
 ```
 
-The hook needs `cerberus_warden` importable in the environment Claude Code runs tools in, and
+The hook needs `cerberus_guard` importable in the environment Claude Code runs tools in, and
 `CW_ENGAGEMENT` pointing at an authorized engagement. Optional: `CW_TEAM`, `CW_TECHNIQUE`.

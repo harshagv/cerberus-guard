@@ -26,15 +26,15 @@ def _iso(t: dt.datetime) -> str:
 
 
 def main() -> int:
-    from cerberus_warden.governance.audit import verify_log
-    from cerberus_warden.governance.scope import ScopeManifest
-    from cerberus_warden.governance.signing import (
+    from cerberus_guard.governance.audit import verify_log
+    from cerberus_guard.governance.scope import ScopeManifest
+    from cerberus_guard.governance.signing import (
         generate_key,
         load_private_key,
         sign_manifest,
         TrustStore,
     )
-    from cerberus_warden.teams import run_engagement
+    from cerberus_guard.teams import run_engagement
 
     tmp = Path(tempfile.mkdtemp(prefix="cw-ci-"))
     import os
@@ -44,9 +44,9 @@ def main() -> int:
     now = dt.datetime.now(dt.UTC).replace(microsecond=0)
     owner = "owner@demo.invalid"
     scope = {
-        "api_version": "cerberus-warden/v1",
+        "api_version": "cerberus-guard/v1",
         "kind": "ScopeManifest",
-        "engagement": {"id": "demo", "name": "CI demo", "client": "Cerberus Warden CI"},
+        "engagement": {"id": "demo", "name": "CI demo", "client": "Cerberus Guard CI"},
         "authorization": {
             "owner": {"name": "Demo Owner", "email": owner},
             "authorized_at": _iso(now - dt.timedelta(days=1)),

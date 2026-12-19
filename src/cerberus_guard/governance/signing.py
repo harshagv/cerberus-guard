@@ -1,6 +1,6 @@
 """Ed25519 signatures on scope manifests, and the operator's trust store.
 
-Trust lives outside the repository in $CW_HOME (default ~/.config/cerberus-warden):
+Trust lives outside the repository in $CW_HOME (default ~/.config/cerberus-guard):
 
     $CW_HOME/keys/<key_id>.key          private key (PEM, 0600) - only on the signer's machine
     $CW_HOME/trusted_authorizers.yaml   key_id -> {public_key, owner_email}
@@ -28,12 +28,12 @@ from .errors import AuthorizationError
 from .scope import ScopeManifest
 
 # Domain separation: a scope signature can never be replayed as some other signed message.
-SIGNING_CONTEXT = b"cerberus-warden/scope-signature/v1\n"
+SIGNING_CONTEXT = b"cerberus-guard/scope-signature/v1\n"
 KEY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 
 def cw_home() -> Path:
-    return Path(os.environ.get("CW_HOME") or Path.home() / ".config" / "cerberus-warden")
+    return Path(os.environ.get("CW_HOME") or Path.home() / ".config" / "cerberus-guard")
 
 
 class ScopeSignature(BaseModel):

@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cerberus-warden"
+name = "cerberus-guard"
 version = "0.0.1"
 description = "Model-agnostic, authorization-first, three-team security-validation platform: emulate, exploit, remediate."
 readme = "README.md"
@@ -28,11 +28,11 @@ graph = ["langgraph>=0.2"]           # optional orchestration backend; a pure-Py
 all = ["anthropic>=0.40", "openai>=1.40", "langgraph>=0.2"]
 
 [project.urls]
-Homepage = "https://cerberus-warden.harshagv.me"
-Source = "https://github.com/harshagv/cerberus-warden"
+Homepage = "https://cerberus-guard.harshagv.me"
+Source = "https://github.com/harshagv/cerberus-guard"
 
 [project.scripts]
-cerberus = "cerberus_warden.cli:main"
+cerberus = "cerberus_guard.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

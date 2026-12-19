@@ -5,7 +5,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from cerberus_warden.models import (
+from cerberus_guard.models import (
     ChatRequest,
     Message,
     MockProvider,
@@ -16,7 +16,7 @@ from cerberus_warden.models import (
     ToolSpec,
     load_models_config,
 )
-from cerberus_warden.models.adapter import ChatResponse, build_provider
+from cerberus_guard.models.adapter import ChatResponse, build_provider
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -146,8 +146,8 @@ def test_real_providers_need_their_sdk_installed(monkeypatch):
 def test_anthropic_translation_roundtrip():
     """The neutral shape maps onto the Anthropic SDK call and its response maps back,
     without requiring the real SDK (a fake client stands in)."""
-    from cerberus_warden.models.adapter import AnthropicProvider
-    from cerberus_warden.models.config import ProviderConfig
+    from cerberus_guard.models.adapter import AnthropicProvider
+    from cerberus_guard.models.config import ProviderConfig
 
     captured = {}
 
@@ -185,8 +185,8 @@ def test_anthropic_translation_roundtrip():
 
 
 def test_openai_translation_roundtrip():
-    from cerberus_warden.models.adapter import OpenAICompatibleProvider
-    from cerberus_warden.models.config import ProviderConfig
+    from cerberus_guard.models.adapter import OpenAICompatibleProvider
+    from cerberus_guard.models.config import ProviderConfig
 
     captured = {}
 
@@ -233,7 +233,7 @@ def test_openai_translation_roundtrip():
 
 
 def test_api_key_comes_only_from_env(monkeypatch):
-    from cerberus_warden.models.adapter import api_key
+    from cerberus_guard.models.adapter import api_key
     cfg = load_models_config(ROOT / "models.yaml").providers["deepseek"]
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     with pytest.raises(ProviderError, match="not set"):

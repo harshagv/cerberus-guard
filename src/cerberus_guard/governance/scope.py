@@ -1,7 +1,7 @@
 """The scope manifest (rules of engagement) schema.
 
 This pydantic model is the single source of truth; `schemas/scope.schema.json` is
-generated from it (`python -m cerberus_warden scope schema`). Every model is strict:
+generated from it (`python -m cerberus_guard scope schema`). Every model is strict:
 unknown keys are rejected, so a typo can never silently widen scope.
 """
 
@@ -19,7 +19,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 
 from . import netutil
 
-API_VERSION = "cerberus-warden/v1"
+API_VERSION = "cerberus-guard/v1"
 MAX_WINDOW = dt.timedelta(days=366)
 MIN_IPV4_PREFIX = 16
 MIN_IPV6_PREFIX = 48
@@ -252,7 +252,7 @@ class EngagementInfo(_Strict):
 class ScopeManifest(_Strict):
     """Signed rules of engagement. Lives at engagements/<id>/scope.yaml."""
 
-    api_version: Literal["cerberus-warden/v1"]
+    api_version: Literal["cerberus-guard/v1"]
     kind: Literal["ScopeManifest"]
     engagement: EngagementInfo
     authorization: Authorization
@@ -276,5 +276,5 @@ class ScopeManifest(_Strict):
 def json_schema() -> dict[str, Any]:
     schema = ScopeManifest.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-    schema["$id"] = "https://cerberus-warden.harshagv.me/schemas/scope.schema.json"
+    schema["$id"] = "https://cerberus-guard.harshagv.me/schemas/scope.schema.json"
     return schema

@@ -10,7 +10,7 @@ Deliberate weaknesses, each tagged to the hunt skill that finds it:
   * Boolean SQLi  (web.injection)       GET /api/search?q= interpolates q into SQL.
   * Reflected XSS (web.xss)             GET /greet?name= echoes name unescaped into HTML.
 
-Run:  python -m cerberus_warden.emulator.targets.webapp --port 3000 --announce <file>
+Run:  python -m cerberus_guard.emulator.targets.webapp --port 3000 --announce <file>
 """
 
 from __future__ import annotations
@@ -146,7 +146,7 @@ class RangeHandler(BaseHTTPRequestHandler):
 
 
 _INDEX = (
-    "<html><body><h1>Cerberus Warden training range</h1>"
+    "<html><body><h1>Cerberus Guard training range</h1>"
     "<p>Disposable, deliberately vulnerable. Fake data only. Loopback only.</p>"
     "<ul><li>/api/invoices/&lt;id&gt;</li><li>/api/search?q=</li><li>/greet?name=</li>"
     "<li>/healthz</li></ul></body></html>"
@@ -164,7 +164,7 @@ def make_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Cerberus Warden training range (loopback only)")
+    ap = argparse.ArgumentParser(description="Cerberus Guard training range (loopback only)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=3000)
     ap.add_argument("--announce", help="file to write the bound host:port to")

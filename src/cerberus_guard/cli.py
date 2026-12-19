@@ -1,4 +1,4 @@
-"""`cerberus` / `python -m cerberus_warden`: operator CLI for the Phase 0 safety spine."""
+"""`cerberus` / `python -m cerberus_guard`: operator CLI for the Phase 0 safety spine."""
 
 from __future__ import annotations
 
@@ -329,7 +329,7 @@ def cmd_score(a: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="cerberus", description="Cerberus Warden operator CLI")
+    p = argparse.ArgumentParser(prog="cerberus", description="Cerberus Guard operator CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     scope = sub.add_parser("scope", help="scope manifests").add_subparsers(dest="sub", required=True)

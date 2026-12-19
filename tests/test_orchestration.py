@@ -1,6 +1,6 @@
 import pytest
 
-from cerberus_warden.orchestration import (
+from cerberus_guard.orchestration import (
     END,
     Finding,
     FindingStatus,
@@ -9,7 +9,7 @@ from cerberus_warden.orchestration import (
     StateGraph,
     build_loop,
 )
-from cerberus_warden.orchestration.state import Phase
+from cerberus_guard.orchestration.state import Phase
 
 
 # -- graph engine --------------------------------------------------------------------

@@ -1,4 +1,4 @@
-api_version: cerberus-warden/emulator-v1
+api_version: cerberus-guard/emulator-v1
 kind: Range
 id: identity
 name: Identity range (mock OIDC/SAML IdP)

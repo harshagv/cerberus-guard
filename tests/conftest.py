@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 import yaml
 
-from cerberus_warden.governance.scope import ScopeManifest
-from cerberus_warden.governance.signing import TrustStore, generate_key, load_private_key, sign_manifest
+from cerberus_guard.governance.scope import ScopeManifest
+from cerberus_guard.governance.signing import TrustStore, generate_key, load_private_key, sign_manifest
 
 OWNER = "owner@example.com"
 NOW = dt.datetime.now(dt.UTC).replace(microsecond=0)
@@ -20,7 +20,7 @@ def _iso(t: dt.datetime) -> str:
 
 
 BASE: dict[str, Any] = {
-    "api_version": "cerberus-warden/v1",
+    "api_version": "cerberus-guard/v1",
     "kind": "ScopeManifest",
     "engagement": {"id": "demo", "name": "Demo", "client": "Example Corp"},
     "authorization": {

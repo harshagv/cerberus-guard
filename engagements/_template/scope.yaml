@@ -1,13 +1,13 @@
 # Rules of engagement. Schema: schemas/scope.schema.json. Guide: AUTHORIZATION.md
 #
 # This is a TEMPLATE and will never run. Create a real engagement with
-#   python -m cerberus_warden engagement new <id>
+#   python -m cerberus_guard engagement new <id>
 # then edit it, have the authorizing owner sign it, and verify:
-#   python -m cerberus_warden scope sign engagements/<id> --key-id <owner-key>
-#   python -m cerberus_warden scope verify engagements/<id>
+#   python -m cerberus_guard scope sign engagements/<id> --key-id <owner-key>
+#   python -m cerberus_guard scope verify engagements/<id>
 # Any edit after signing invalidates scope.sig.
 
-api_version: cerberus-warden/v1
+api_version: cerberus-guard/v1
 kind: ScopeManifest
 
 engagement:

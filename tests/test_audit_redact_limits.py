@@ -3,11 +3,11 @@ import threading
 
 import pytest
 
-from cerberus_warden.governance.audit import AuditLog, verify_log
-from cerberus_warden.governance.errors import BudgetExceeded
-from cerberus_warden.governance.ratelimit import RateLimiter
-from cerberus_warden.governance.redact import redact, redact_text
-from cerberus_warden.governance.untrusted import Untrusted
+from cerberus_guard.governance.audit import AuditLog, verify_log
+from cerberus_guard.governance.errors import BudgetExceeded
+from cerberus_guard.governance.ratelimit import RateLimiter
+from cerberus_guard.governance.redact import redact, redact_text
+from cerberus_guard.governance.untrusted import Untrusted
 
 # -- audit ---------------------------------------------------------------------------
 
@@ -50,7 +50,7 @@ def test_tampering_detected(tmp_path, mutate):
 
 def test_rehashing_an_edit_still_breaks_chain(tmp_path):
     """Fixing the edited entry's own hash isn't enough: the next entry's prev no longer matches."""
-    from cerberus_warden.governance.audit import _hash
+    from cerberus_guard.governance.audit import _hash
     p = tmp_path / "audit.log"
     _write(p)
     lines = p.read_text().splitlines()

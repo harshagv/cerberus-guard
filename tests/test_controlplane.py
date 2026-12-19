@@ -4,7 +4,7 @@ import pytest
 
 from conftest import fake_resolver, manifest_dict
 
-from cerberus_warden.governance import (
+from cerberus_guard.governance import (
     Action,
     ApprovalDecision,
     ApprovalDenied,
@@ -16,8 +16,8 @@ from cerberus_warden.governance import (
     ScopeViolation,
     verify_log,
 )
-from cerberus_warden.governance import killswitch as ks
-from cerberus_warden.governance.errors import BudgetExceeded
+from cerberus_guard.governance import killswitch as ks
+from cerberus_guard.governance.errors import BudgetExceeded
 
 
 class RecordingApprover:

@@ -1,7 +1,7 @@
 name: pages
 
 # Publish the static site in site/ to GitHub Pages (custom domain:
-# cerberus-warden.harshagv.me). Pages is configured for workflow-based deploys.
+# cerberus-guard.harshagv.me). Pages is configured for workflow-based deploys.
 on:
   push:
     branches: [main]

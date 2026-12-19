@@ -1,4 +1,4 @@
-# Cerberus Warden: which model runs each role.
+# Cerberus Guard: which model runs each role.
 #
 # The model is config, never code. Swap any role to any provider below.
 # API keys are NEVER written here: each provider names the environment variable that
@@ -11,7 +11,7 @@
 #   none     : text only. Small local models go here, restricted to triage/report.
 #
 # Model IDs are examples. Check them against each provider's current catalog.
-# Phase 0: the adapters are stubs; `python -m cerberus_warden models check` validates wiring only.
+# Phase 0: the adapters are stubs; `python -m cerberus_guard models check` validates wiring only.
 
 version: 1
 

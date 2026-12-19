@@ -2,7 +2,7 @@
 
 Disposable, **loopback-only** copies of a target surface. The finder team works a range by
 default, so the default blast radius is zero. Each range is `emulator/<id>/range.yaml`; the
-schema (`src/cerberus_warden/emulator/schema.py`) refuses any range that exposes a
+schema (`src/cerberus_guard/emulator/schema.py`) refuses any range that exposes a
 non-loopback/private address.
 
 | Range | Provisioner | Runs out of the box | What it is |

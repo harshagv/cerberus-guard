@@ -5,10 +5,10 @@ import yaml
 
 from conftest import OWNER, manifest_dict
 
-from cerberus_warden.governance.engagement import load_engagement
-from cerberus_warden.governance.errors import AuthorizationError
-from cerberus_warden.governance.signing import TrustStore, generate_key, load_private_key, sign_manifest
-from cerberus_warden.governance.scope import ScopeManifest
+from cerberus_guard.governance.engagement import load_engagement
+from cerberus_guard.governance.errors import AuthorizationError
+from cerberus_guard.governance.signing import TrustStore, generate_key, load_private_key, sign_manifest
+from cerberus_guard.governance.scope import ScopeManifest
 
 
 def test_signed_engagement_loads(make_engagement):

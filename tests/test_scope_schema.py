@@ -3,7 +3,7 @@ from pydantic import ValidationError
 
 from conftest import manifest, manifest_dict
 
-from cerberus_warden.governance.scope import ScopeManifest
+from cerberus_guard.governance.scope import ScopeManifest
 
 
 def test_valid_manifest():

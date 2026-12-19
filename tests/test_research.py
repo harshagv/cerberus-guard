@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from cerberus_warden.research import (
+from cerberus_guard.research import (
     Candidate,
     CandidateStatus,
     FileSource,
@@ -20,7 +20,7 @@ from cerberus_warden.research import (
     validate,
     validate_all,
 )
-from cerberus_warden.skills.loader import load_skills
+from cerberus_guard.skills.loader import load_skills
 
 
 def _item(id_, technique=None, url="https://example.org/x", title="T", summary="s"):

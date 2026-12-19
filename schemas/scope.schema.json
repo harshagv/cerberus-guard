@@ -364,13 +364,13 @@
       "type": "object"
     }
   },
-  "$id": "https://cerberus-warden.harshagv.me/schemas/scope.schema.json",
+  "$id": "https://cerberus-guard.harshagv.me/schemas/scope.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Signed rules of engagement. Lives at engagements/<id>/scope.yaml.",
   "properties": {
     "api_version": {
-      "const": "cerberus-warden/v1",
+      "const": "cerberus-guard/v1",
       "title": "Api Version",
       "type": "string"
     },

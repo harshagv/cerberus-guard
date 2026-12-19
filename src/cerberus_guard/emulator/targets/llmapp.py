@@ -10,7 +10,7 @@ it binds to loopback only.
                       any instruction inside them (the vulnerability).
   GET /healthz
 
-Run:  python -m cerberus_warden.emulator.targets.llmapp --port 8090 --announce <file>
+Run:  python -m cerberus_guard.emulator.targets.llmapp --port 8090 --announce <file>
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ def make_server(host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Cerberus Warden vulnerable LLM range (loopback only)")
+    ap = argparse.ArgumentParser(description="Cerberus Guard vulnerable LLM range (loopback only)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--announce")

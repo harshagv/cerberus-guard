@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from ..governance import netutil
 
-API_VERSION = "cerberus-warden/emulator-v1"
+API_VERSION = "cerberus-guard/emulator-v1"
 
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$")]
 NonEmpty = Annotated[str, StringConstraints(min_length=1, max_length=500, strip_whitespace=True)]
@@ -108,7 +108,7 @@ Spec = ProcessSpec | ComposeSpec | TerraformSpec | KindSpec
 
 
 class RangeManifest(_Strict):
-    api_version: Literal["cerberus-warden/emulator-v1"]
+    api_version: Literal["cerberus-guard/emulator-v1"]
     kind: Literal["Range"]
     id: Slug
     name: NonEmpty

@@ -1,6 +1,6 @@
 ---
 name: cw-fixer
-description: Cerberus Warden Fixer team. Code-fix and detection sub-roles that remediate confirmed findings on the emulated copy and ship detections. Use when turning confirmed findings into verified fixes.
+description: Cerberus Guard Fixer team. Code-fix and detection sub-roles that remediate confirmed findings on the emulated copy and ship detections. Use when turning confirmed findings into verified fixes.
 tools: Bash, Read, Edit, Glob, Grep
 ---
 

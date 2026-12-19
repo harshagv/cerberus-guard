@@ -9,14 +9,14 @@ from pathlib import Path
 
 import yaml
 
-from cerberus_warden.governance.scope import ScopeManifest, json_schema
+from cerberus_guard.governance.scope import ScopeManifest, json_schema
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_committed_schema_is_current():
     committed = json.loads((ROOT / "schemas" / "scope.schema.json").read_text())
-    assert committed == json.loads(json.dumps(json_schema())), "run: python -m cerberus_warden scope schema --out schemas/scope.schema.json"
+    assert committed == json.loads(json.dumps(json_schema())), "run: python -m cerberus_guard scope schema --out schemas/scope.schema.json"
 
 
 def test_template_is_valid_apart_from_id():
@@ -51,7 +51,7 @@ def test_no_secrets_in_models_yaml():
 
 def test_cli_end_to_end(tmp_path):
     env = {"CW_HOME": str(tmp_path / "home"), "PYTHONPATH": str(ROOT / "src"), "PATH": "/usr/bin:/bin"}
-    run = lambda *a: subprocess.run([sys.executable, "-m", "cerberus_warden", *a], env=env, capture_output=True, text=True)
+    run = lambda *a: subprocess.run([sys.executable, "-m", "cerberus_guard", *a], env=env, capture_output=True, text=True)
     assert run("models", "check").returncode == 0
     out = run("keys", "generate", "--key-id", "k", "--owner-email", "jane.owner@example.com", "--trust")
     assert out.returncode == 0, out.stderr

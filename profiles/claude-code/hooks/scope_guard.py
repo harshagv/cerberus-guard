@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse hook: route every tool call through the Cerberus Warden control
+"""Claude Code PreToolUse hook: route every tool call through the Cerberus Guard control
 plane before it runs.
 
 This is what makes the Claude Code profile a *frontend* and not a second source of truth: the
@@ -51,9 +51,9 @@ def decide(payload: dict, *, env: dict | None = None) -> dict:
     try:
         from pathlib import Path
 
-        from cerberus_warden.governance.engagement import load_engagement
-        from cerberus_warden.governance.guard import Action, Impact, ScopeGuard
-        from cerberus_warden.governance.killswitch import KillSwitch
+        from cerberus_guard.governance.engagement import load_engagement
+        from cerberus_guard.governance.guard import Action, Impact, ScopeGuard
+        from cerberus_guard.governance.killswitch import KillSwitch
     except Exception as exc:  # pragma: no cover - import environment issue
         return {"decision": "deny", "reason": f"control plane unavailable ({exc}); failing closed"}
 
@@ -94,7 +94,7 @@ def _emit(decision: dict) -> int:
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": decision["decision"],
-            "permissionDecisionReason": f"[cerberus-warden] {decision['reason']}",
+            "permissionDecisionReason": f"[cerberus-guard] {decision['reason']}",
         }
     }
     print(json.dumps(out))

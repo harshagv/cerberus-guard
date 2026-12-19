@@ -112,7 +112,7 @@ def _require(module: str, extra: str):
         return __import__(module)
     except ImportError as exc:
         raise ProviderError(
-            f"the {module!r} SDK is not installed; run `pip install 'cerberus-warden[{extra}]'`"
+            f"the {module!r} SDK is not installed; run `pip install 'cerberus-guard[{extra}]'`"
         ) from exc
 
 

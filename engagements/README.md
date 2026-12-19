@@ -12,4 +12,4 @@ engagements/<name>/
   findings/  evidence/  fixes/  reports/
 ```
 
-Create one with `python -m cerberus_warden engagement new <name>`. See `../AUTHORIZATION.md`.
+Create one with `python -m cerberus_guard engagement new <name>`. See `../AUTHORIZATION.md`.

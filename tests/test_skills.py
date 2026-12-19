@@ -1,6 +1,6 @@
 import pytest
 
-from cerberus_warden.skills import (
+from cerberus_guard.skills import (
     LIBRARY_ROOT,
     RouteQuery,
     SkillRouter,
@@ -8,8 +8,8 @@ from cerberus_warden.skills import (
     load_skills,
     split_frontmatter,
 )
-from cerberus_warden.skills.loader import SkillLoadError, load_skill_file
-from cerberus_warden.skills.schema import Layer, SkillMeta
+from cerberus_guard.skills.loader import SkillLoadError, load_skill_file
+from cerberus_guard.skills.schema import Layer, SkillMeta
 
 VALID = """\
 ---

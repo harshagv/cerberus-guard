@@ -1,6 +1,6 @@
 ---
 name: cw-finder
-description: Cerberus Warden Finder team. Recon and exploitation sub-roles that confirm vulnerabilities against an authorized, emulated range using the Test-Suite probe library. Use when hunting for and confirming findings.
+description: Cerberus Guard Finder team. Recon and exploitation sub-roles that confirm vulnerabilities against an authorized, emulated range using the Test-Suite probe library. Use when hunting for and confirming findings.
 tools: Bash, Read, Glob, Grep
 ---
 

@@ -4,7 +4,7 @@ argument-hint: <engagement-dir> [range]
 allowed-tools: Bash(cerberus *)
 ---
 
-Run a Cerberus Warden engagement end to end. First confirm authorization, then run the loop:
+Run a Cerberus Guard engagement end to end. First confirm authorization, then run the loop:
 
 !`cerberus scope verify $1`
 

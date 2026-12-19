@@ -4,7 +4,7 @@ services:
   api:
     image: python:3.12-slim
     command: >-
-      python -m cerberus_warden.emulator.targets.webapp --host 127.0.0.1 --port 8080
+      python -m cerberus_guard.emulator.targets.webapp --host 127.0.0.1 --port 8080
     working_dir: /app
     environment:
       PYTHONPATH: /app/src

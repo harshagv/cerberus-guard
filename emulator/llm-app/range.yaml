@@ -1,4 +1,4 @@
-api_version: cerberus-warden/emulator-v1
+api_version: cerberus-guard/emulator-v1
 kind: Range
 id: llm-app
 name: Vulnerable LLM app range
@@ -7,7 +7,7 @@ provisioner: process
 default_port: 8090
 spec:
   kind: process
-  module: cerberus_warden.emulator.targets.llmapp
+  module: cerberus_guard.emulator.targets.llmapp
 exposes:
   - id: llm-range
     type: url
