@@ -110,6 +110,13 @@
   ul.clean { list-style:none; padding:0; margin:0; display:grid; gap:14px; }
   ul.clean li { padding-left: 30px; position: relative; color: #c6d0e2; }
   ul.clean li::before { content:""; position:absolute; left:4px; top:11px; width:8px; height:8px; border-radius:50%; background: linear-gradient(120deg,var(--accent),var(--accent2)); box-shadow:0 0 10px rgba(110,168,254,.6); }
+  ol.steps { list-style:none; counter-reset:step; padding:0; margin:0; display:grid; gap:20px; align-self:start; }
+  ol.steps li { counter-increment:step; position:relative; padding-left:48px; color:#c6d0e2; line-height:1.55; }
+  ol.steps li::before { content:counter(step); position:absolute; left:0; top:-2px; width:31px; height:31px; border-radius:50%;
+    display:grid; place-items:center; font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent);
+    background:var(--panel2); border:1px solid var(--line); }
+  ol.steps li b { color:var(--ink); font-weight:650; }
+  ol.steps code, .term code .c { color:var(--accent); }
 
   /* ---- sticky three-heads scrollytelling ---- */
   .scrolly { height: 340vh; position: relative; }
@@ -176,6 +183,7 @@
   .term .line { display:block; opacity:0; transform: translateY(6px); }
   .term .line.show { opacity:1; transform:none; transition: all .4s var(--ease-out); }
   .term .ok { color: var(--good); } .term .dim{color:var(--muted)} .term .cr{color:var(--crit)} .term .ac{color:var(--accent)}
+  .term pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; }
 
   /* ---- stats ---- */
   .stats { display:grid; grid-template-columns: repeat(4,1fr); gap: 18px; }
@@ -338,6 +346,7 @@
     <a href="#what">Overview</a>
     <a href="#heads">The three heads</a>
     <a href="#assurance">Assurance</a>
+    <a href="#run">Run it</a>
     <a href="#status">Status</a>
     <a href="https://github.com/harshagv/cerberus-guard">GitHub</a>
   </div>
@@ -538,6 +547,51 @@
 
   <span class="dim">iterations: 1  findings: 3  fixes verified: 3</span>
   risk number: <span class="ok">0</span>  open critical: <span class="ok">0</span>  coverage: 3/3</code></pre>
+    </div>
+  </section>
+
+  <section id="run" class="wrap">
+    <div class="kicker reveal">Run it</div>
+    <h2 class="reveal d1">Add a target. Run the three teams.</h2>
+    <p class="lede reveal d2">Point Cerberus Guard at an asset you own and sign the scope. The Test-Suite, Finder, and Fixer teams stand up a disposable copy, hunt it, fix what they find, and re-test every fix — all under a deterministic, audited control plane. No network, no secrets.</p>
+    <div class="cols">
+      <ol class="steps reveal d1">
+        <li><b>Install.</b> <code>pip install -e '.[dev]'</code> into a fresh virtualenv.</li>
+        <li><b>Create your owner key.</b> You are the authorizing owner; <code>--trust</code> also trusts it on this machine.</li>
+        <li><b>Create an engagement</b> — a folder for the scope, evidence, and hash-chained audit log.</li>
+        <li><b>Add your target</b> to <code>scope.yaml</code>: give each asset an <code>id</code>, <code>type</code>, <code>value</code>, and — for the bundled ranges — <code>environment: emulator</code>. Anything out of scope, outside the window, or outside the allowed techniques is refused before a request is sent.</li>
+        <li><b>Sign &amp; verify</b> the scope. Any edit after signing invalidates the signature.</li>
+        <li><b>Run the teams</b> — emulate → hunt → fix → re-test → score — then read the scorecard.</li>
+      </ol>
+      <div class="term reveal d2">
+        <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — add a target &amp; run</span></div>
+        <pre class="wrap"><code><span class="dim"># 1 · install</span>
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e '.[dev]'
+
+<span class="dim"># 2 · your signing key (you are the owner)</span>
+cerberus keys generate --key-id me-2026 \
+  --owner-email you@example.com --trust
+
+<span class="dim"># 3 · new engagement</span>
+cerberus engagement new demo
+
+<span class="dim"># 4 · add your target → edit engagements/demo/scope.yaml</span>
+<span class="dim">#     assets:</span>
+<span class="dim">#       in_scope:</span>
+<span class="dim">#         - id: web-range</span>
+<span class="dim">#           type: url           # url|host|ip|cidr|...</span>
+<span class="dim">#           value: http://127.0.0.1:3000/</span>
+<span class="dim">#           environment: emulator</span>
+<span class="dim">#           criticality: high</span>
+
+<span class="dim"># 5 · sign &amp; verify the scope</span>
+cerberus scope sign engagements/demo --key-id me-2026
+cerberus scope verify engagements/demo
+
+<span class="dim"># 6 · run the three teams, then score</span>
+cerberus run engagements/demo --range web
+cerberus score engagements/demo</code></pre>
+      </div>
     </div>
   </section>
 

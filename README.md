@@ -44,6 +44,80 @@ every fix, and emits an evidence pack, detections, and a posture scorecard — w
 - The model per role comes from `models.yaml`. Roles that run tool loops require a model
   rated `reliable`, so small models can only fill read-only roles.
 
+## Add a target and run the three teams
+
+Cerberus Guard only tests assets you are authorized to test, under a scope the asset owner
+signs. The walkthrough below stands up a disposable, loopback-only copy of your target, then
+runs the three teams — **Test-Suite**, **Finder**, **Fixer** — to hunt it, fix what they
+find, and re-test every fix. No network, no secrets.
+
+**1. Install** into a fresh virtualenv.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+```
+
+**2. Create your signing key.** You are the authorizing owner; `--trust` also trusts it on
+this machine (owner == operator).
+
+```bash
+.venv/bin/cerberus keys generate --key-id me-2026 --owner-email you@example.com --trust
+```
+
+**3. Create an engagement** — a folder that holds the scope, evidence, findings, and the
+hash-chained audit log.
+
+```bash
+.venv/bin/cerberus engagement new demo
+```
+
+**4. Add your target.** Open `engagements/demo/scope.yaml` and list each asset under
+`assets.in_scope`. A target needs an `id`, a `type`, the `value` to test, and — for the
+bundled ranges — `environment: emulator`. Set `authorization.owner.email` to your key's email.
+
+```yaml
+assets:
+  in_scope:
+    - id: web-range
+      type: url                 # url | host | domain | ip | cidr | cloud_account | k8s_cluster | repository
+      value: http://127.0.0.1:3000/
+      environment: emulator     # emulator targets must be local / loopback
+      criticality: high         # low | medium | high | crown_jewel
+```
+
+Anything under `assets.out_of_scope`, outside the `window`, or outside `techniques.allowed`
+is refused by the control plane before a request is ever sent.
+
+**5. Sign and verify the scope.** Any edit after signing invalidates `scope.sig`.
+
+```bash
+.venv/bin/cerberus scope sign engagements/demo --key-id me-2026
+```
+
+```bash
+.venv/bin/cerberus scope verify engagements/demo
+```
+
+**6. Run the three teams** — emulate → hunt → fix → re-test → score. This stands up the `web`
+range, runs the loop, and writes an evidence pack to `engagements/demo/`.
+
+```bash
+.venv/bin/cerberus run engagements/demo --range web
+```
+
+**7. Read the scorecard** and its run-over-run trend.
+
+```bash
+.venv/bin/cerberus score engagements/demo
+```
+
+Each finding is reproduced with evidence, passes a false-positive / 7-Question gate, gets a
+business-impact risk score, and ships Sigma/Semgrep/YARA detections with ATT&CK/D3FEND tags. A
+fix is accepted only when its exploit probe stops firing. To use another range (`api`,
+`identity`, `cloud-iac`, `k8s`, `llm-app`), add its asset to scope and pass `--range <name>`;
+see [emulator/README.md](emulator/README.md). A live target (not `emulator`) additionally
+requires human approval and fails closed.
+
 ## Quickstart (Phase 0)
 
 ```bash
