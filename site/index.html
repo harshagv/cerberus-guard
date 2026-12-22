@@ -556,7 +556,7 @@
     <p class="lede reveal d2">Point Cerberus Guard at an asset you own and sign the scope. The Test-Suite, Finder, and Fixer teams stand up a disposable copy, hunt it, fix what they find, and re-test every fix — all under a deterministic, audited control plane. No network, no secrets.</p>
     <div class="cols">
       <ol class="steps reveal d1">
-        <li><b>Install.</b> <code>pip install -e '.[dev]'</code> into a fresh virtualenv.</li>
+        <li><b>Get the code.</b> <code>git clone</code> the repo and <code>cd</code> in, then <code>pip install -e '.[dev]'</code> into a fresh virtualenv. There's no PyPI package — it installs from source.</li>
         <li><b>Create your owner key.</b> You are the authorizing owner; <code>--trust</code> also trusts it on this machine.</li>
         <li><b>Create an engagement</b> — a folder for the scope, evidence, and hash-chained audit log.</li>
         <li><b>Add your target</b> to <code>scope.yaml</code>: give each asset an <code>id</code>, <code>type</code>, <code>value</code>, and — for the bundled ranges — <code>environment: emulator</code>. Anything out of scope, outside the window, or outside the allowed techniques is refused before a request is sent.</li>
@@ -565,7 +565,9 @@
       </ol>
       <div class="term reveal d2">
         <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — add a target &amp; run</span></div>
-        <pre class="wrap"><code><span class="dim"># 1 · install</span>
+        <pre class="wrap"><code><span class="dim"># 1 · get the code &amp; install</span>
+git clone https://github.com/harshagv/cerberus-guard.git
+cd cerberus-guard
 python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e '.[dev]'
 
 <span class="dim"># 2 · your signing key (you are the owner)</span>

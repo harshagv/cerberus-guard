@@ -51,7 +51,14 @@ signs. The walkthrough below stands up a disposable, loopback-only copy of your 
 runs the three teams — **Test-Suite**, **Finder**, **Fixer** — to hunt it, fix what they
 find, and re-test every fix. No network, no secrets.
 
-**1. Install** into a fresh virtualenv.
+**1. Get the code and install.** Clone the repository, then install it into a fresh
+virtualenv. (There is no PyPI package — Cerberus Guard is installed from source, and the
+`cerberus` command comes from this editable install.)
+
+```bash
+git clone https://github.com/harshagv/cerberus-guard.git
+cd cerberus-guard
+```
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
@@ -117,6 +124,12 @@ fix is accepted only when its exploit probe stops firing. To use another range (
 `identity`, `cloud-iac`, `k8s`, `llm-app`), add its asset to scope and pass `--range <name>`;
 see [emulator/README.md](emulator/README.md). A live target (not `emulator`) additionally
 requires human approval and fails closed.
+
+**Prefer to drive it from Claude Code?** After the install above, run
+[`profiles/claude-code/install.sh`](profiles/claude-code/install.sh) to wire the agents,
+`/scope` and `/run` slash commands, and the scope-guard hook into a workspace's `.claude/`.
+It is a thin frontend — every scope, authorization, and safety decision is still made by the
+Python control plane the hook calls.
 
 ## Quickstart (Phase 0)
 
