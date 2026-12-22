@@ -125,11 +125,99 @@ fix is accepted only when its exploit probe stops firing. To use another range (
 see [emulator/README.md](emulator/README.md). A live target (not `emulator`) additionally
 requires human approval and fails closed.
 
-**Prefer to drive it from Claude Code?** After the install above, run
-[`profiles/claude-code/install.sh`](profiles/claude-code/install.sh) to wire the agents,
-`/scope` and `/run` slash commands, and the scope-guard hook into a workspace's `.claude/`.
-It is a thin frontend — every scope, authorization, and safety decision is still made by the
-Python control plane the hook calls.
+## Run it with Claude Code (skill bundle)
+
+Cerberus Guard ships a Claude Code profile — a **skill bundle for bug hunting and external
+red-team work** — in [`profiles/claude-code/`](profiles/claude-code/). It exposes the same
+three teams and the same signed-scope workflow through Claude Code's native subagents, slash
+commands, and hooks. It is a *thin frontend*: every scope, authorization, and safety decision
+is still made by the deterministic Python control plane the hook calls, so driving an
+engagement from Claude Code is exactly as governed as driving it from the CLI.
+
+What the bundle installs into a workspace's `.claude/`:
+
+| Piece | What it is | What it does |
+|-------|-----------|--------------|
+| `cw-orchestrator` | Subagent | Coordinates the `emulate → find → fix → retest → score` loop, delegating to the other two. |
+| `cw-finder` | Subagent | Finder team (recon + exploit): confirms vulnerabilities against the authorized range with the probe library. |
+| `cw-fixer` | Subagent | Fixer team (code-fix + detections): remediates on the emulated copy and proves the fix by re-test. |
+| `/scope <eng>` | Slash command | Verifies the engagement's signed scope (owner, key, window, assets) before any testing. |
+| `/run <eng> [range]` | Slash command | Verifies scope, then runs the full loop and prints the posture scorecard. |
+| `/research [--promote]` | Slash command | Runs a cited threat-intel research cycle (dry-run by default; promotion is opt-in). |
+| `hooks/scope_guard.py` | `PreToolUse` hook | Routes **every** `Bash`/`WebFetch`/`WebSearch` call through the control plane (kill switch → scope/window/technique guard) and **fails closed**. |
+
+### 1. Get the code, install, and authorize an engagement
+
+Follow steps 1–5 of [Add a target and run the three teams](#add-a-target-and-run-the-three-teams)
+first: clone, `pip install -e '.[dev]'`, generate a key, create an engagement, add your target
+to `scope.yaml`, and **sign and verify** the scope. Nothing below will run against a target
+without an authorized, signed engagement — that is the point.
+
+### 2. Install the profile into your workspace
+
+```bash
+profiles/claude-code/install.sh /path/to/workspace   # defaults to the current directory
+```
+
+This copies the subagents, slash commands, the scope-guard hook, and `settings.json` (which
+wires the hook as a `PreToolUse` hook) into `<workspace>/.claude/`. If a `.claude/settings.json`
+already exists it is left untouched — merge the `PreToolUse` block in yourself.
+
+> It installs the profile under the workspace you point it at, **not** at the repo root's
+> `.claude/`, on purpose: developing Cerberus Guard with Claude Code should not load the
+> product's own hooks into your build session.
+
+### 3. Point Claude Code at the control plane and your engagement
+
+The hook runs `python3` with `cerberus_guard` imported, so the package must be importable in
+the environment Claude Code launches tools in, and `CW_ENGAGEMENT` must point at your signed
+engagement:
+
+```bash
+pip install -e .                                      # make cerberus_guard importable
+export CW_ENGAGEMENT=engagements/<your-engagement>    # authorized, signed scope
+```
+
+Optional, to tune how the hook tags tool calls for scope matching:
+
+```bash
+export CW_TEAM=finder            # suite | finder | fixer | research  (default: finder)
+export CW_TECHNIQUE=recon.scope-check   # dotted technique for scope matching
+```
+
+### 4. Hunt, fix, and re-test from inside Claude Code
+
+In a Claude Code session opened on that workspace:
+
+```text
+/scope engagements/<your-engagement>        # confirm authorization first — stop if it fails
+/run   engagements/<your-engagement> web    # emulate → find → fix → retest → score (range: web)
+```
+
+Or ask the orchestrator subagent in plain language — "run the engagement against the web
+range" — and it drives the same loop, delegating recon/exploit to `cw-finder` and fixes to
+`cw-fixer`, then reports each finding with its risk band, ATT&CK tags, and whether its fix
+re-test-verified. Use `/research` to pull in cited methodology before a hunt.
+
+### Why this is safe for external red-team work
+
+- **The hook fails closed.** With no `CW_ENGAGEMENT`, an unsigned or expired scope, the kill
+  switch engaged, or the control plane simply not importable, any tool call that reaches a
+  target is **denied** — the frontend cannot talk Claude Code into acting out of scope.
+- **The guard, not the model, decides.** Scope, window, prohibited techniques (no DoS,
+  persistence, or exfiltration), and the live-target approval gate are all evaluated in the
+  Python control plane. `scope_guard.decide()` is a pure, unit-tested function
+  (`tests/test_profile_hook.py`).
+- **Local actions pass; anything reaching out is checked.** A tool call with no network target
+  is allowed (once the kill switch is clear); any `Bash`/`WebFetch`/`WebSearch` call that
+  carries a URL or host is matched against the signed scope.
+- **The audit log and kill switch are unchanged.** They live in the control plane; the profile
+  only renders their decisions. Engage the kill switch (`cerberus kill <engagement>`) and every
+  tool call halts.
+
+A live target (anything whose `environment` is not `emulator`) additionally requires an
+explicit in-scope asset **and** human approval, and still fails closed. Default to the
+disposable emulated ranges.
 
 ## Quickstart (Phase 0)
 

@@ -347,6 +347,7 @@
     <a href="#heads">The three heads</a>
     <a href="#assurance">Assurance</a>
     <a href="#run">Run it</a>
+    <a href="#claude">Claude Code</a>
     <a href="#status">Status</a>
     <a href="https://github.com/harshagv/cerberus-guard">GitHub</a>
   </div>
@@ -593,6 +594,39 @@ cerberus scope verify engagements/demo
 <span class="dim"># 6 · run the three teams, then score</span>
 cerberus run engagements/demo --range web
 cerberus score engagements/demo</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="claude" class="wrap">
+    <div class="kicker reveal">Claude Code</div>
+    <h2 class="reveal d1">Drive it from Claude Code — a skill bundle for bug hunting &amp; red-team work.</h2>
+    <p class="lede reveal d2">The same three teams and the same signed-scope workflow, as Claude Code subagents, slash commands, and a <code>PreToolUse</code> hook. It's a thin frontend: every scope, authorization, and safety call is still made by the deterministic Python control plane the hook routes through — so driving an engagement from Claude Code is exactly as governed as from the CLI.</p>
+    <div class="cols">
+      <ol class="steps reveal d1">
+        <li><b>Authorize first.</b> Do steps 1–5 above — clone, install, create a key, add your target, and <b>sign &amp; verify</b> the scope. Nothing runs against a target without a signed engagement.</li>
+        <li><b>Install the bundle</b> into a workspace with <code>profiles/claude-code/install.sh</code>. It copies the subagents, <code>/scope</code>, <code>/run</code>, <code>/research</code>, and the scope-guard hook into <code>.claude/</code>.</li>
+        <li><b>Point it at the control plane</b> — <code>pip install -e .</code> so <code>cerberus_guard</code> is importable, and export <code>CW_ENGAGEMENT</code> at your signed engagement.</li>
+        <li><b>Hunt, fix, re-test</b> with <code>/scope</code> then <code>/run</code>, or just ask the <code>cw-orchestrator</code> agent — it delegates recon/exploit to <code>cw-finder</code> and fixes to <code>cw-fixer</code>, then reports risk band, ATT&amp;CK tags, and whether each fix re-test-verified.</li>
+        <li><b>Fails closed.</b> No authorized scope, an expired window, or the kill switch engaged → every <code>Bash</code>/<code>WebFetch</code>/<code>WebSearch</code> call that reaches a target is denied. The guard, not the model, decides.</li>
+      </ol>
+      <div class="term reveal d2">
+        <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — Claude Code profile</span></div>
+        <pre class="wrap"><code><span class="dim"># install the bundle into your workspace's .claude/</span>
+profiles/claude-code/install.sh /path/to/workspace
+
+<span class="dim"># make the control plane importable + name the signed engagement</span>
+pip install -e .
+export CW_ENGAGEMENT=engagements/demo
+
+<span class="dim"># optional — how the hook tags calls for scope matching</span>
+export CW_TEAM=finder            <span class="dim"># suite|finder|fixer|research</span>
+export CW_TECHNIQUE=recon.scope-check
+
+<span class="dim"># then, inside a Claude Code session on that workspace:</span>
+/scope engagements/demo          <span class="dim"># confirm authorization first</span>
+/run   engagements/demo web      <span class="dim"># emulate → find → fix → retest → score</span>
+/research                        <span class="dim"># cited threat-intel cycle (dry run)</span></code></pre>
       </div>
     </div>
   </section>
