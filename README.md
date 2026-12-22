@@ -133,6 +133,13 @@ Python control plane the hook calls.
 
 ## Quickstart (Phase 0)
 
+Clone the repository first (there is no PyPI package — it installs from source):
+
+```bash
+git clone https://github.com/harshagv/cerberus-guard.git
+cd cerberus-guard
+```
+
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
