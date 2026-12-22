@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Cerberus Guard — three heads, one gate</title>
-<meta name="description" content="Model-agnostic, authorization-first, three-team security validation: emulate, exploit, remediate — against your own assets, continuously." />
+<title>Cerberus Guard: three heads, one gate</title>
+<meta name="description" content="Model-agnostic, authorization-first, three-team security validation: emulate, exploit, remediate, against your own assets, continuously." />
 <style>
   :root {
     --bg: #07090f; --bg2: #0b0e14; --panel: #121722; --panel2: #161c2a;
@@ -360,7 +360,7 @@
   <div class="hero-inner">
     <div class="eyebrow">Cerberus&nbsp;Guard</div>
     <h1 id="headline" aria-label="Three heads, one gate."></h1>
-    <p class="sub"><b>Emulate. Exploit. Remediate.</b> Continuous, authorized security validation — against the assets you own.</p>
+    <p class="sub"><b>Emulate. Exploit. Remediate.</b> Continuous, authorized security validation, against the assets you own.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/harshagv/cerberus-guard">View the source <span class="arrow">→</span></a>
       <a class="btn ghost" href="#heads">How it works</a>
@@ -372,25 +372,25 @@
 <main>
   <section id="what" class="wrap">
     <div class="kicker reveal">What it is</div>
-    <h2 class="reveal d1">A disposable copy of your world — hunted, fixed, and proven.</h2>
-    <p class="lede reveal d2">Cerberus Guard stands up an emulated copy of your environment, confirms real vulnerabilities, remediates them on that copy, and proves each fix by re-running the exact exploit — then scores your posture over time. For defenders validating assets they own. Not a tool for unauthorized access.</p>
+    <h2 class="reveal d1">A disposable copy of your world: hunted, fixed, and proven.</h2>
+    <p class="lede reveal d2">Cerberus Guard stands up an emulated copy of your environment, confirms real vulnerabilities, remediates them on that copy, and proves each fix by re-running the exact exploit, then scores your posture over time. For defenders validating assets they own. Not a tool for unauthorized access.</p>
     <div class="cols">
       <div class="reveal d1">
         <h3>Authorization is the gate</h3>
         <ul class="clean">
           <li>No run without a signed <code>scope.yaml</code>: assets, allowed techniques, a time window, a named owner.</li>
-          <li>A deterministic control plane — scope guard, hash-chained audit log, kill switch — wraps every tool call. Code, not an agent you can argue with.</li>
+          <li>A deterministic control plane (scope guard, hash-chained audit log, kill switch) wraps every tool call. Code, not an agent you can argue with.</li>
           <li>Emulator by default; a live target needs an in-scope asset and human approval. Fail closed.</li>
-          <li>All target output is untrusted data. No DoS, persistence, or exfiltration — refused in code.</li>
+          <li>All target output is untrusted data. No DoS, persistence, or exfiltration: refused in code.</li>
         </ul>
       </div>
       <div class="reveal d2">
         <h3>Runs on any capable model</h3>
         <ul class="clean">
-          <li>A thin in-process provider adapter — Anthropic, OpenAI-compatible, local Ollama/vLLM — no gateway in the trust path.</li>
+          <li>A thin in-process provider adapter (Anthropic, OpenAI-compatible, local Ollama/vLLM): no gateway in the trust path.</li>
           <li>The model per role lives in <code>models.yaml</code>, never hardcoded. Keys only from the environment.</li>
           <li>Three runtime dependencies. Minimal attack surface by design.</li>
-          <li>The whole loop runs offline — no model, no containers — via a deterministic probe playbook.</li>
+          <li>The whole loop runs offline (no model, no containers) via a deterministic probe playbook.</li>
         </ul>
       </div>
     </div>
@@ -409,7 +409,7 @@
           <div class="num">Head I · Test-Suite</div>
           <h3>Emulate</h3>
           <div class="verb">stand up the range</div>
-          <p>Disposable, loopback-only ranges driven by a library of cited, validated probes — fed by a research subsystem that ingests disclosed threat intel.</p>
+          <p>Disposable, loopback-only ranges driven by a library of cited, validated probes, fed by a research subsystem that ingests disclosed threat intel.</p>
         </article>
         <article class="head" data-head="1">
           <div class="num">Head II · Finder</div>
@@ -431,10 +431,10 @@
   <section class="wrap">
     <div class="kicker reveal">The architecture</div>
     <h2 class="reveal d1">Three teams run one continuous loop under the orchestrator.</h2>
-    <p class="lede reveal d2">The orchestrator is a deterministic control plane — it enforces scope, writes the audit log, and holds the kill switch. The teams pass work left to right; the Fixer's verified patches re-test and re-score back through the Test-Suite.</p>
+    <p class="lede reveal d2">The orchestrator is a deterministic control plane: it enforces scope, writes the audit log, and holds the kill switch. The teams pass work left to right; the Fixer's verified patches re-test and re-score back through the Test-Suite.</p>
     <div class="arch-wrap reveal d2">
       <svg class="arch" id="arch" viewBox="0 0 1280 760" preserveAspectRatio="xMidYMid meet" role="img"
-           aria-label="Architecture: an orchestrator enforcing scope, audit log and kill switch over three teams — Test-Suite, Finder and Fixer — that pass test cases then findings, with a research engine feeding new skills, an emulated target range the teams build and hunt, and a re-test and re-score loop from Fixer back to Test-Suite.">
+           aria-label="Architecture: an orchestrator enforcing scope, audit log and kill switch over three teams (Test-Suite, Finder and Fixer) that pass test cases then findings, with a research engine feeding new skills, an emulated target range the teams build and hunt, and a re-test and re-score loop from Fixer back to Test-Suite.">
 
         <!-- governance (orchestrator -> teams), dashed -->
         <path class="gov-wire" d="M640,140 V196 M220,196 H1060 M220,196 V232 M640,196 V232 M1060,196 V232"/>
@@ -522,11 +522,11 @@
   <section class="runflow" id="runflow">
     <div class="rf-head"><div class="kicker">A single run, step by step</div></div>
     <div class="track" id="rf-track">
-      <article class="panel"><div class="rf-n">Step 01</div><h3>Scope verified</h3><p>The engagement's signed <code>scope.yaml</code> is checked — owner, window, allowed techniques. No signature, no run.</p><span class="tag">authorization ✓</span></article>
-      <article class="panel"><div class="rf-n">Step 02</div><h3>Range stood up</h3><p>A disposable, loopback-only copy of the target boots — web, API, cloud, K8s or LLM. Nothing touches production.</p><span class="tag">emulator ready</span></article>
-      <article class="panel"><div class="rf-n">Step 03</div><h3>Finding confirmed</h3><p>The Finder reproduces a vulnerability with a controlled, differential signal — not a guess. Evidence is captured.</p><span class="tag">repro captured</span></article>
+      <article class="panel"><div class="rf-n">Step 01</div><h3>Scope verified</h3><p>The engagement's signed <code>scope.yaml</code> is checked: owner, window, allowed techniques. No signature, no run.</p><span class="tag">authorization ✓</span></article>
+      <article class="panel"><div class="rf-n">Step 02</div><h3>Range stood up</h3><p>A disposable, loopback-only copy of the target boots: web, API, cloud, K8s or LLM. Nothing touches production.</p><span class="tag">emulator ready</span></article>
+      <article class="panel"><div class="rf-n">Step 03</div><h3>Finding confirmed</h3><p>The Finder reproduces a vulnerability with a controlled, differential signal, not a guess. Evidence is captured.</p><span class="tag">repro captured</span></article>
       <article class="panel"><div class="rf-n">Step 04</div><h3>Fix deployed</h3><p>The Fixer patches the emulated copy and emits Sigma/Semgrep/YARA detections alongside the code change.</p><span class="tag">patch + detections</span></article>
-      <article class="panel"><div class="rf-n">Step 05</div><h3>Re-tested</h3><p>The exact exploit runs again. The fix is accepted only when the probe stops firing — proof, not assertion.</p><span class="tag">exploit no longer fires</span></article>
+      <article class="panel"><div class="rf-n">Step 05</div><h3>Re-tested</h3><p>The exact exploit runs again. The fix is accepted only when the probe stops firing: proof, not assertion.</p><span class="tag">exploit no longer fires</span></article>
       <article class="panel"><div class="rf-n">Step 06</div><h3>Scored</h3><p>The posture scorecard updates: business-impact risk, ATT&amp;CK coverage, trend. Open risk falls to zero.</p><span class="tag">risk number 0</span></article>
     </div>
     <div class="rf-progress" id="rf-progress">
@@ -538,9 +538,9 @@
   <section id="assurance" class="wrap">
     <div class="kicker reveal">Assurance, not a wall of CVSS</div>
     <h2 class="reveal d1">Every finding earns one board-readable number.</h2>
-    <p class="lede reveal d2">A 7-Question / false-positive gate, business-impact scoring, ATT&amp;CK/D3FEND mapping, and an attack-chain graph that composes low + low into critical — tracked by a posture scorecard, run over run.</p>
+    <p class="lede reveal d2">A 7-Question / false-positive gate, business-impact scoring, ATT&amp;CK/D3FEND mapping, and an attack-chain graph that composes low + low into critical, tracked by a posture scorecard, run over run.</p>
     <div class="term reveal d2">
-      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — run</span></div>
+      <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus · run</span></div>
       <pre id="termpre"><code>$ cerberus run engagements/demo --range web
   [<span class="cr">critical</span> 100] web.access-control.bola       <span class="ok">✓ fixed</span>
   [<span class="cr">critical</span> 100] web.injection.sqli.boolean    <span class="ok">✓ fixed</span>
@@ -554,18 +554,18 @@
   <section id="run" class="wrap">
     <div class="kicker reveal">Run it</div>
     <h2 class="reveal d1">Add a target. Run the three teams.</h2>
-    <p class="lede reveal d2">Point Cerberus Guard at an asset you own and sign the scope. The Test-Suite, Finder, and Fixer teams stand up a disposable copy, hunt it, fix what they find, and re-test every fix — all under a deterministic, audited control plane. No network, no secrets.</p>
+    <p class="lede reveal d2">Point Cerberus Guard at an asset you own and sign the scope. The Test-Suite, Finder, and Fixer teams stand up a disposable copy, hunt it, fix what they find, and re-test every fix, all under a deterministic, audited control plane. No network, no secrets.</p>
     <div class="cols">
       <ol class="steps reveal d1">
-        <li><b>Get the code.</b> <code>git clone</code> the repo and <code>cd</code> in, then <code>pip install -e '.[dev]'</code> into a fresh virtualenv. There's no PyPI package — it installs from source.</li>
+        <li><b>Get the code.</b> <code>git clone</code> the repo and <code>cd</code> in, then <code>pip install -e '.[dev]'</code> into a fresh virtualenv. There's no PyPI package: it installs from source.</li>
         <li><b>Create your owner key.</b> You are the authorizing owner; <code>--trust</code> also trusts it on this machine.</li>
-        <li><b>Create an engagement</b> — a folder for the scope, evidence, and hash-chained audit log.</li>
-        <li><b>Add your target</b> to <code>scope.yaml</code>: give each asset an <code>id</code>, <code>type</code>, <code>value</code>, and — for the bundled ranges — <code>environment: emulator</code>. Anything out of scope, outside the window, or outside the allowed techniques is refused before a request is sent.</li>
+        <li><b>Create an engagement</b>: a folder for the scope, evidence, and hash-chained audit log.</li>
+        <li><b>Add your target</b> to <code>scope.yaml</code>: give each asset an <code>id</code>, <code>type</code>, <code>value</code>, and (for the bundled ranges) <code>environment: emulator</code>. Anything out of scope, outside the window, or outside the allowed techniques is refused before a request is sent.</li>
         <li><b>Sign &amp; verify</b> the scope. Any edit after signing invalidates the signature.</li>
-        <li><b>Run the teams</b> — emulate → hunt → fix → re-test → score — then read the scorecard.</li>
+        <li><b>Run the teams</b> (emulate → hunt → fix → re-test → score), then read the scorecard.</li>
       </ol>
       <div class="term reveal d2">
-        <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — add a target &amp; run</span></div>
+        <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus · add a target &amp; run</span></div>
         <pre class="wrap"><code><span class="dim"># 1 · get the code &amp; install</span>
 git clone https://github.com/harshagv/cerberus-guard.git
 cd cerberus-guard
@@ -600,18 +600,18 @@ cerberus score engagements/demo</code></pre>
 
   <section id="claude" class="wrap">
     <div class="kicker reveal">Claude Code</div>
-    <h2 class="reveal d1">Drive it from Claude Code — a skill bundle for bug hunting &amp; red-team work.</h2>
-    <p class="lede reveal d2">The same three teams and the same signed-scope workflow, as Claude Code subagents, slash commands, and a <code>PreToolUse</code> hook. It's a thin frontend: every scope, authorization, and safety call is still made by the deterministic Python control plane the hook routes through — so driving an engagement from Claude Code is exactly as governed as from the CLI.</p>
+    <h2 class="reveal d1">Drive it from Claude Code: a skill bundle for bug hunting &amp; red-team work.</h2>
+    <p class="lede reveal d2">The same three teams and the same signed-scope workflow, as Claude Code subagents, slash commands, and a <code>PreToolUse</code> hook. It's a thin frontend: every scope, authorization, and safety call is still made by the deterministic Python control plane the hook routes through, so driving an engagement from Claude Code is exactly as governed as from the CLI.</p>
     <div class="cols">
       <ol class="steps reveal d1">
-        <li><b>Authorize first.</b> Do steps 1–5 above — clone, install, create a key, add your target, and <b>sign &amp; verify</b> the scope. Nothing runs against a target without a signed engagement.</li>
+        <li><b>Authorize first.</b> Do steps 1–5 above: clone, install, create a key, add your target, and <b>sign &amp; verify</b> the scope. Nothing runs against a target without a signed engagement.</li>
         <li><b>Install the bundle</b> into a workspace with <code>profiles/claude-code/install.sh</code>. It copies the subagents, <code>/scope</code>, <code>/run</code>, <code>/research</code>, and the scope-guard hook into <code>.claude/</code>.</li>
-        <li><b>Point it at the control plane</b> — <code>pip install -e .</code> so <code>cerberus_guard</code> is importable, and export <code>CW_ENGAGEMENT</code> at your signed engagement.</li>
-        <li><b>Hunt, fix, re-test</b> with <code>/scope</code> then <code>/run</code>, or just ask the <code>cw-orchestrator</code> agent — it delegates recon/exploit to <code>cw-finder</code> and fixes to <code>cw-fixer</code>, then reports risk band, ATT&amp;CK tags, and whether each fix re-test-verified.</li>
+        <li><b>Point it at the control plane</b>: <code>pip install -e .</code> so <code>cerberus_guard</code> is importable, and export <code>CW_ENGAGEMENT</code> at your signed engagement.</li>
+        <li><b>Hunt, fix, re-test</b> with <code>/scope</code> then <code>/run</code>, or just ask the <code>cw-orchestrator</code> agent: it delegates recon/exploit to <code>cw-finder</code> and fixes to <code>cw-fixer</code>, then reports risk band, ATT&amp;CK tags, and whether each fix re-test-verified.</li>
         <li><b>Fails closed.</b> No authorized scope, an expired window, or the kill switch engaged → every <code>Bash</code>/<code>WebFetch</code>/<code>WebSearch</code> call that reaches a target is denied. The guard, not the model, decides.</li>
       </ol>
       <div class="term reveal d2">
-        <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus — Claude Code profile</span></div>
+        <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>cerberus · Claude Code profile</span></div>
         <pre class="wrap"><code><span class="dim"># install the bundle into your workspace's .claude/</span>
 profiles/claude-code/install.sh /path/to/workspace
 
@@ -619,7 +619,7 @@ profiles/claude-code/install.sh /path/to/workspace
 pip install -e .
 export CW_ENGAGEMENT=engagements/demo
 
-<span class="dim"># optional — how the hook tags calls for scope matching</span>
+<span class="dim"># optional: how the hook tags calls for scope matching</span>
 export CW_TEAM=finder            <span class="dim"># suite|finder|fixer|research</span>
 export CW_TECHNIQUE=recon.scope-check
 
@@ -650,7 +650,7 @@ export CW_TECHNIQUE=recon.scope-check
 
   <section id="status" class="wrap">
     <div class="kicker reveal">Build status</div>
-    <h2 class="reveal d1">v1 complete — shipped in phases, each one runnable.</h2>
+    <h2 class="reveal d1">v1 complete: shipped in phases, each one runnable.</h2>
     <div class="reveal d2" style="overflow-x:auto;">
       <table>
         <thead><tr><th>Phase</th><th>Scope</th><th>State</th></tr></thead>
@@ -669,12 +669,12 @@ export CW_TECHNIQUE=recon.scope-check
 
 <footer>
   <div class="wrap">
-    <p><b>Cerberus Guard</b> — for authorized, defensive security validation of your own assets. Built to run on any capable LLM.</p>
+    <p><b>Cerberus Guard</b>: for authorized, defensive security validation of your own assets. Built to run on any capable LLM.</p>
     <p style="margin-top:10px;"><a href="https://github.com/harshagv/cerberus-guard">github.com/harshagv/cerberus-guard</a></p>
   </div>
 </footer>
 
-<!-- #4 GSAP (vendored, no external requests) — must load before the main script -->
+<!-- #4 GSAP (vendored, no external requests): must load before the main script -->
 <script src="vendor/gsap.min.js"></script>
 <script src="vendor/ScrollTrigger.min.js"></script>
 
