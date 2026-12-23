@@ -25,7 +25,7 @@ is one frontend, not the foundation.
 
 **Definition of Done** (checked in CI by [`scripts/ci_full_loop.py`](scripts/ci_full_loop.py)): a clean
 environment stands up the bundled emulator, finds and confirms vulnerabilities, deploys fixes, re-test-verifies
-every fix, and emits an evidence pack, detections, and a posture scorecard — with an intact audit chain.
+every fix, and emits an evidence pack, detections, and a posture scorecard, with an intact audit chain.
 
 ## Architecture
 
@@ -48,11 +48,11 @@ every fix, and emits an evidence pack, detections, and a posture scorecard — w
 
 Cerberus Guard only tests assets you are authorized to test, under a scope the asset owner
 signs. The walkthrough below stands up a disposable, loopback-only copy of your target, then
-runs the three teams — **Test-Suite**, **Finder**, **Fixer** — to hunt it, fix what they
+runs the three teams (**Test-Suite**, **Finder**, **Fixer**) to hunt it, fix what they
 find, and re-test every fix. No network, no secrets.
 
 **1. Get the code and install.** Clone the repository, then install it into a fresh
-virtualenv. (There is no PyPI package — Cerberus Guard is installed from source, and the
+virtualenv. (There is no PyPI package: Cerberus Guard is installed from source, and the
 `cerberus` command comes from this editable install.)
 
 ```bash
@@ -71,7 +71,7 @@ this machine (owner == operator).
 .venv/bin/cerberus keys generate --key-id me-2026 --owner-email you@example.com --trust
 ```
 
-**3. Create an engagement** — a folder that holds the scope, evidence, findings, and the
+**3. Create an engagement.** A folder that holds the scope, evidence, findings, and the
 hash-chained audit log.
 
 ```bash
@@ -79,8 +79,8 @@ hash-chained audit log.
 ```
 
 **4. Add your target.** Open `engagements/demo/scope.yaml` and list each asset under
-`assets.in_scope`. A target needs an `id`, a `type`, the `value` to test, and — for the
-bundled ranges — `environment: emulator`. Set `authorization.owner.email` to your key's email.
+`assets.in_scope`. A target needs an `id`, a `type`, the `value` to test, and (for the
+bundled ranges) `environment: emulator`. Set `authorization.owner.email` to your key's email.
 
 ```yaml
 assets:
@@ -105,7 +105,7 @@ is refused by the control plane before a request is ever sent.
 .venv/bin/cerberus scope verify engagements/demo
 ```
 
-**6. Run the three teams** — emulate → hunt → fix → re-test → score. This stands up the `web`
+**6. Run the three teams.** Emulate → hunt → fix → re-test → score. This stands up the `web`
 range, runs the loop, and writes an evidence pack to `engagements/demo/`.
 
 ```bash
@@ -127,8 +127,8 @@ requires human approval and fails closed.
 
 ## Run it with Claude Code (skill bundle)
 
-Cerberus Guard ships a Claude Code profile — a **skill bundle for bug hunting and external
-red-team work** — in [`profiles/claude-code/`](profiles/claude-code/). It exposes the same
+Cerberus Guard ships a Claude Code profile (a **skill bundle for bug hunting and external
+red-team work**) in [`profiles/claude-code/`](profiles/claude-code/). It exposes the same
 three teams and the same signed-scope workflow through Claude Code's native subagents, slash
 commands, and hooks. It is a *thin frontend*: every scope, authorization, and safety decision
 is still made by the deterministic Python control plane the hook calls, so driving an
@@ -151,7 +151,7 @@ What the bundle installs into a workspace's `.claude/`:
 Follow steps 1–5 of [Add a target and run the three teams](#add-a-target-and-run-the-three-teams)
 first: clone, `pip install -e '.[dev]'`, generate a key, create an engagement, add your target
 to `scope.yaml`, and **sign and verify** the scope. Nothing below will run against a target
-without an authorized, signed engagement — that is the point.
+without an authorized, signed engagement: that is the point.
 
 ### 2. Install the profile into your workspace
 
@@ -161,7 +161,7 @@ profiles/claude-code/install.sh /path/to/workspace   # defaults to the current d
 
 This copies the subagents, slash commands, the scope-guard hook, and `settings.json` (which
 wires the hook as a `PreToolUse` hook) into `<workspace>/.claude/`. If a `.claude/settings.json`
-already exists it is left untouched — merge the `PreToolUse` block in yourself.
+already exists it is left untouched: merge the `PreToolUse` block in yourself.
 
 > It installs the profile under the workspace you point it at, **not** at the repo root's
 > `.claude/`, on purpose: developing Cerberus Guard with Claude Code should not load the
@@ -190,12 +190,12 @@ export CW_TECHNIQUE=recon.scope-check   # dotted technique for scope matching
 In a Claude Code session opened on that workspace:
 
 ```text
-/scope engagements/<your-engagement>        # confirm authorization first — stop if it fails
+/scope engagements/<your-engagement>        # confirm authorization first, stop if it fails
 /run   engagements/<your-engagement> web    # emulate → find → fix → retest → score (range: web)
 ```
 
-Or ask the orchestrator subagent in plain language — "run the engagement against the web
-range" — and it drives the same loop, delegating recon/exploit to `cw-finder` and fixes to
+Or ask the orchestrator subagent in plain language, "run the engagement against the web
+range", and it drives the same loop, delegating recon/exploit to `cw-finder` and fixes to
 `cw-fixer`, then reports each finding with its risk band, ATT&CK tags, and whether its fix
 re-test-verified. Use `/research` to pull in cited methodology before a hunt.
 
@@ -203,7 +203,7 @@ re-test-verified. Use `/research` to pull in cited methodology before a hunt.
 
 - **The hook fails closed.** With no `CW_ENGAGEMENT`, an unsigned or expired scope, the kill
   switch engaged, or the control plane simply not importable, any tool call that reaches a
-  target is **denied** — the frontend cannot talk Claude Code into acting out of scope.
+  target is **denied**: the frontend cannot talk Claude Code into acting out of scope.
 - **The guard, not the model, decides.** Scope, window, prohibited techniques (no DoS,
   persistence, or exfiltration), and the live-target approval gate are all evaluated in the
   Python control plane. `scope_guard.decide()` is a pure, unit-tested function
@@ -221,7 +221,7 @@ disposable emulated ranges.
 
 ## Quickstart (Phase 0)
 
-Clone the repository first (there is no PyPI package — it installs from source):
+Clone the repository first (there is no PyPI package, it installs from source):
 
 ```bash
 git clone https://github.com/harshagv/cerberus-guard.git
@@ -340,7 +340,7 @@ site/index.html             static project site
 ## Research engine
 
 The research subsystem turns disclosed threat intel into cited, range-validated skills that
-feed the Test-Suite — it is a subsystem, not a fourth team. Promotion into the live library is
+feed the Test-Suite: it is a subsystem, not a fourth team. Promotion into the live library is
 gated on human review.
 
 ```bash
