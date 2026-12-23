@@ -285,10 +285,22 @@ def cmd_run(a: argparse.Namespace) -> int:
     from .teams import run_engagement
 
     approver = ConsoleApprover() if a.approve else DenyAllApprover()
-    result = run_engagement(Path(a.engagement), a.range, approver=approver,
-                            max_iterations=a.iterations, port=a.port, keep_range=a.keep_range)
+    live = getattr(a, "live", None)
+    if live and not a.approve:
+        print("  note: a live target needs human approval; re-run with --approve on a terminal.")
+    if live:
+        result = run_engagement(Path(a.engagement), a.range, live_asset_id=live,
+                                approver=approver)
+    else:
+        result = run_engagement(Path(a.engagement), a.range, approver=approver,
+                                max_iterations=a.iterations, port=a.port, keep_range=a.keep_range)
     if "error" in result.summary:
-        return _fail(f"range did not come up: {result.summary['error']}")
+        what = f"live asset rejected: {result.summary['error']}" if live else f"range did not come up: {result.summary['error']}"
+        return _fail(what)
+    if result.range_status == "not-approved":
+        return _fail("live target not approved; no probes were run (re-run with --approve on a terminal)")
+    if live:
+        print(f"  mode: LIVE target {live} (no fix deployed; remediation recommended)")
     c = result.summary["counts"]
     for f in result.summary["findings"]:
         mark = "✓ fixed" if f["fix_verified"] else f["status"]
@@ -407,7 +419,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("run", help="run the full emulate -> find -> fix -> retest -> score loop")
     s.add_argument("engagement")
-    s.add_argument("--range", default="web")
+    s.add_argument("--range", default="web", help="emulator range to stand up, or the probe suite to use with --live")
+    s.add_argument("--live", metavar="ASSET_ID",
+                   help="test a real in-scope `live` asset by id instead of an emulator range "
+                        "(no fix is deployed; needs --approve for the human live-promotion gate)")
     s.add_argument("--iterations", type=int, default=3)
     s.add_argument("--port", type=int)
     s.add_argument("--keep-range", action="store_true", help="leave the range up after the run")

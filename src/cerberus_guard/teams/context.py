@@ -20,6 +20,10 @@ class TeamContext:
     base_url: str
     probes: tuple[Probe, ...]
     engagement_dir: Path
+    live: bool = False
+    """True when testing a real in-scope `live` asset instead of a disposable emulator range.
+    In live mode the Fixer never deploys a patch to the target (we do not control it): it
+    records remediation guidance + detections, and nothing is re-tested or auto-closed."""
 
     def tool(self, team: str) -> HttpTool:
         return HttpTool(self.control_plane, self.base_url, team)

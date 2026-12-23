@@ -122,8 +122,30 @@ Each finding is reproduced with evidence, passes a false-positive / 7-Question g
 business-impact risk score, and ships Sigma/Semgrep/YARA detections with ATT&CK/D3FEND tags. A
 fix is accepted only when its exploit probe stops firing. To use another range (`api`,
 `identity`, `cloud-iac`, `k8s`, `llm-app`), add its asset to scope and pass `--range <name>`;
-see [emulator/README.md](emulator/README.md). A live target (not `emulator`) additionally
-requires human approval and fails closed.
+see [emulator/README.md](emulator/README.md).
+
+### Run against a live target
+
+The same three teams can hunt a real asset you are authorized to test, with no emulator range.
+Mark the asset `environment: live` in `scope.yaml` (its URL must resolve to a non-loopback
+address: the control plane refuses a `live` asset that points at loopback), sign the scope,
+then run it by id with `--live`:
+
+```bash
+.venv/bin/cerberus run engagements/demo --live app-prod --approve
+```
+
+Two things differ from an emulator run, by design:
+
+- **It is gated by a human.** A live asset needs the `live-promotion` approval. `--approve`
+  prompts for it on your terminal and only the literal word `yes` clears it; without approval
+  (or non-interactively) the run stops in the preflight and **no probe is ever fired** at the
+  target. This fails closed.
+- **The Fixer never deploys to a system you do not control.** The Finder confirms findings and
+  the Fixer writes remediation guidance + detections, but nothing is patched or re-tested on the
+  live target: findings stay open, and the scorecard reports that open risk honestly. You apply
+  and re-test the recommended fixes on your side. (`--range` still selects which probe suite to
+  run; it defaults to `web`.)
 
 ## Run it with Claude Code (skill bundle)
 

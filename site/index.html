@@ -593,9 +593,14 @@ cerberus scope verify engagements/demo
 
 <span class="dim"># 6 · run the three teams, then score</span>
 cerberus run engagements/demo --range web
-cerberus score engagements/demo</code></pre>
+cerberus score engagements/demo
+
+<span class="dim"># or hunt a real in-scope live asset (human-approved;</span>
+<span class="dim"># no fix is deployed, findings are reported open)</span>
+cerberus run engagements/demo --live app-prod --approve</code></pre>
       </div>
     </div>
+    <p class="reveal" style="margin-top:18px;color:var(--muted);max-width:72ch">Testing a real target? Mark the asset <code>environment: live</code> (it must resolve off loopback) and run it by id with <code>--live &lt;asset-id&gt; --approve</code>. A live asset is gated by a human <code>live-promotion</code> approval: without it, no probe is ever fired. The teams confirm findings and recommend remediation plus detections, but nothing is patched or re-tested on a system you don't control, so the open risk is reported honestly for you to fix on your side.</p>
   </section>
 
   <section id="claude" class="wrap">

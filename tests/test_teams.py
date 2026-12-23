@@ -1,14 +1,17 @@
 import json
+import socket
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from conftest import OWNER, manifest_dict
+from conftest import OWNER, fake_resolver, manifest_dict
 
 from cerberus_guard.emulator.targets import webapp
-from cerberus_guard.governance import ControlPlane, Impact
-from cerberus_guard.governance.approvals import ApprovalDecision
+from cerberus_guard.governance import ControlPlane, Impact, netutil
+from cerberus_guard.governance.approvals import ApprovalDecision, DenyAllApprover
 from cerberus_guard.models import ChatRequest, Message, MockProvider, ModelGateway, ModelsConfig, ToolCall, ToolSpec
 from cerberus_guard.orchestration.state import FindingStatus
 from cerberus_guard.teams import AgentRunner, ToolImpl, run_engagement, summarize
@@ -24,6 +27,115 @@ def web_server():
     httpd.shutdown()
 
 
+def _candidate_ipv4s() -> list[str]:
+    """Local, non-loopback IPv4s that could host a live target, best candidates first."""
+    cands: list[str] = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            cands.append(info[4][0])
+    except OSError:
+        pass
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        cands.append(s.getsockname()[0])
+    except OSError:
+        pass
+    finally:
+        s.close()
+    out: list[str] = []
+    for ip in cands:
+        addr = netutil.parse_ip(ip)
+        if addr is None or ip in out:
+            continue
+        if netutil.in_networks(addr, netutil.LOOPBACK_NETWORKS) \
+                or netutil.in_networks(addr, netutil.SENSITIVE_NETWORKS):
+            continue
+        out.append(ip)
+    return out
+
+
+def _serve_on(ip: str):
+    """Bind the vulnerable stand-in to `ip` and confirm it's reachable there; None if not."""
+    try:
+        httpd = ThreadingHTTPServer((ip, 0), _LiveVulnApp)
+    except OSError:
+        return None
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    probe = socket.socket()
+    probe.settimeout(2)
+    try:
+        probe.connect((ip, port))
+    except OSError:
+        httpd.shutdown()
+        return None
+    finally:
+        probe.close()
+    return httpd, port
+
+
+LIVE_HOST = "app.live.example"
+
+
+class _LiveVulnApp(BaseHTTPRequestHandler):
+    """A throwaway, deliberately-vulnerable stand-in for a *customer's* live app, reproducing
+    exactly the three web probes' signals. Unlike the bundled training range (loopback only),
+    this binds to any interface so the guard sees a real non-loopback live target in a test."""
+
+    def log_message(self, *a):  # keep the test output quiet
+        pass
+
+    def _send(self, code, body, ctype):
+        payload = body.encode() if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self):
+        parts = urlsplit(self.path)
+        qs = parse_qs(parts.query)
+        if parts.path.startswith("/api/invoices/"):            # BOLA: no ownership check
+            caller = self.headers.get("X-Tenant", "")
+            self._send(200, json.dumps({"id": parts.path.rsplit("/", 1)[-1],
+                       "tenant": "t2", "caller_tenant": caller, "amount": 999}), "application/json")
+        elif parts.path == "/api/search":                      # SQLi: a quote returns every row
+            q = (qs.get("q") or [""])[0]
+            rows = ["Widget", "Gadget", "Gizmo"] if "'" in q else ["Widget"]
+            self._send(200, json.dumps({"results": rows}), "application/json")
+        elif parts.path == "/greet":                           # reflected XSS: name is not encoded
+            name = (qs.get("name") or [""])[0]
+            self._send(200, f"<html><body>Hello {name}</body></html>", "text/html")
+        else:
+            self._send(404, "not found", "text/plain")
+
+
+@pytest.fixture
+def live_web_server():
+    """Serve the vulnerable stand-in on a NON-loopback address so the guard treats it as live.
+
+    The guard forbids a `live` asset that resolves to loopback, so we bind to the machine's own
+    routable IPv4 and reach it there. Where that is not possible (no routable IP, or the host
+    cannot talk to its own LAN address), we skip."""
+    served = ip = None
+    for candidate in _candidate_ipv4s():
+        served = _serve_on(candidate)
+        if served is not None:
+            ip = candidate
+            break
+    if served is None:
+        pytest.skip("no reachable non-loopback IPv4 to host a live target")
+    httpd, port = served
+
+    def resolver(host: str) -> list[str]:
+        return [ip] if host == LIVE_HOST else fake_resolver(host)
+
+    yield f"http://{LIVE_HOST}:{port}/", resolver
+    httpd.shutdown()
+
+
 def emulator_scope(**over):
     d = manifest_dict()
     d["assets"]["in_scope"] = [{"id": "web-range", "type": "ip", "value": "127.0.0.1",
@@ -34,6 +146,23 @@ def emulator_scope(**over):
     for k, v in over.items():
         d[k] = v
     return d
+
+
+def live_scope(url: str, **over):
+    d = manifest_dict()
+    d["assets"]["in_scope"] = [{"id": "web-live", "type": "url", "value": url,
+                                "environment": "live", "criticality": "high"}]
+    d["assets"]["out_of_scope"] = []
+    d["techniques"] = {"allowed": ["recon.*", "web.*", "remediate.*"], "denied": []}
+    d["engagement"] = {"id": "demo", "name": "D", "client": "E"}
+    for k, v in over.items():
+        d[k] = v
+    return d
+
+
+class _YesApprover:
+    def request(self, req):
+        return ApprovalDecision(True, "human:test", "yes")
 
 
 # -- the bundled range's remediation seam --------------------------------------------
@@ -156,6 +285,65 @@ def test_fix_not_verified_when_deploy_blocked(make_engagement, tmp_path):
     statuses = {f["status"] for f in result.summary["findings"]}
     assert statuses == {"confirmed"}  # confirmed but never fix-verified
     assert result.summary["iterations"] == 2
+
+
+# -- the full loop against a LIVE target (no emulator range) --------------------------
+
+def test_live_run_denied_without_approval(make_engagement):
+    # A live asset needs human LIVE_PROMOTION approval. With the default deny-all approver the
+    # run stops in the suite preflight: no probe is ever fired at the target.
+    path = make_engagement(live_scope("http://app.corp.example.com/"))
+    result = run_engagement(path, "web", live_asset_id="web-live",
+                            resolver=fake_resolver, approver=DenyAllApprover())
+    assert result.range_status == "not-approved"
+    assert result.summary["findings"] == []
+    events = [json.loads(line)["event"] for line in (path / "audit.log").read_text().splitlines()]
+    assert "approval.decision" in events          # the gate was asked
+    assert "deconfliction" not in events          # nothing was executed against the target
+
+
+def test_live_run_rejects_non_live_asset(make_engagement):
+    # Pointing --live at an emulator asset is refused before anything runs.
+    scope = live_scope("http://app.corp.example.com/")
+    scope["assets"]["in_scope"].append(
+        {"id": "emu", "type": "ip", "value": "127.0.0.1", "environment": "emulator"})
+    path = make_engagement(scope)
+    result = run_engagement(path, "web", live_asset_id="emu",
+                            resolver=fake_resolver, approver=_YesApprover())
+    assert result.range_status == "live-rejected"
+    assert "not live" in result.summary["error"]
+
+
+def test_live_run_finds_and_recommends_without_deploying(make_engagement, live_web_server):
+    url, resolver = live_web_server
+    path = make_engagement(live_scope(url))
+    result = run_engagement(path, "web", live_asset_id="web-live",
+                            resolver=resolver, approver=_YesApprover())
+
+    assert result.range_status == "live"
+    assert result.summary["mode"] == "live"
+    assert result.summary["iterations"] == 1              # one authorized pass, no retest loop
+
+    statuses = {f["technique"]: f["status"] for f in result.summary["findings"]}
+    assert statuses == {
+        "web.access-control.bola": "confirmed",
+        "web.injection.sqli.boolean": "confirmed",
+        "web.xss.reflected": "confirmed",
+    }
+    # Nothing is auto-closed on a system we do not control.
+    assert all(not f["fix_verified"] for f in result.summary["findings"])
+    # But every finding still ships remediation guidance + detections (blue-team value).
+    assert all(f["fixes"] and f["detections"] for f in result.summary["findings"])
+    fix_doc = json.loads((path / result.summary["findings"][0]["fixes"][0]).read_text())
+    assert fix_doc["deployed"] is False
+
+    # The fixer never deployed a patch to the live target.
+    audit = (path / "audit.log").read_text()
+    assert "remediate.deploy" not in audit and "/_admin/harden" not in audit
+
+    # Open risk is reported, not zeroed out (findings remain open).
+    assert result.summary["assurance"]["scorecard"]["risk_number"] > 0
+    assert list((path / "rules" / "sigma").glob("*.yml"))
 
 
 # -- model-driven agent seam (mock provider) -----------------------------------------

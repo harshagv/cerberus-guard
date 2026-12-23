@@ -1,12 +1,17 @@
-"""The orchestrator: run the three-team loop against an emulator range, under the control
-plane, and write an evidence pack to the engagement folder.
+"""The orchestrator: run the three-team loop under the control plane and write an evidence
+pack to the engagement folder.
 
-This is the one command behind `cerberus run`. It:
+This is the one command behind `cerberus run`. Against an emulator range it:
   1. opens the engagement (verifies signed, current authorization),
   2. brings the range up (loopback only, by default),
   3. checks the range is in the signed scope,
   4. runs emulate → find → fix → retest → score with the shared ledger,
   5. writes findings / evidence / fixes / a run summary, and tears the range down.
+
+Against a real in-scope `live` asset (`live_asset_id`, see `_run_live`) it stands up no range:
+the Finder confirms vulnerabilities on the target, the Fixer records remediation guidance +
+detections but never deploys to a system we do not control, and nothing is re-tested or
+auto-closed. A live asset is gated by the human LIVE_PROMOTION approval (default: denied).
 """
 
 from __future__ import annotations
@@ -94,10 +99,62 @@ def _assurance_pass(state: RunState, ctx: TeamContext) -> dict[str, Any]:
     }
 
 
+def _finish(cp: ControlPlane, ctx: TeamContext, state: RunState, status: str, *, mode: str) -> RunResult:
+    """Post-loop assurance + scoring + evidence pack, shared by the emulator and live paths."""
+    summary = summarize(state)
+    summary["mode"] = mode
+    summary["assurance"] = _assurance_pass(state, ctx)
+    # re-summarize so detection refs populated during the assurance pass are included
+    summary["findings"] = summarize(state)["findings"]
+    ctx.write("reports", "run-summary", summary)
+    cp.close()
+    return RunResult(state, summary, status)
+
+
+def _run_live(
+    cp: ControlPlane,
+    engagement_dir: Path,
+    asset_id: str,
+    *,
+    suite_id: str,
+) -> RunResult:
+    """Run the three teams against a real in-scope `live` asset — no emulator range.
+
+    The live asset needs explicit LIVE_PROMOTION approval (forced in the suite preflight), and
+    the Fixer never deploys to it: findings are confirmed and remediation is recommended, but
+    nothing is re-tested or auto-closed on a system we do not control. One authorized pass.
+    """
+    from ..governance.scope import AssetType, Environment
+
+    asset = cp.engagement.manifest.asset(asset_id)
+    if asset is None:
+        msg = f"no in-scope asset with id {asset_id!r}"
+    elif asset.environment is not Environment.LIVE:
+        msg = f"asset {asset_id!r} is {asset.environment.value}, not live; use --range for emulator ranges"
+    elif asset.type is not AssetType.URL:
+        msg = f"live asset {asset_id!r} is a {asset.type.value} asset; the team loop needs a url asset"
+    else:
+        msg = None
+    if msg is not None:
+        cp.audit.append("run.live_rejected", asset=asset_id, message=msg)
+        cp.close()
+        return RunResult(RunState(engagement_id=cp.engagement.id), {"error": msg, "mode": "live"}, "live-rejected")
+
+    ctx = TeamContext(cp, asset.id, asset.value, probes_for(suite_id), engagement_dir, live=True)
+    nodes = make_nodes(ctx)
+    loop = build_loop(emulate=nodes["emulate"], find=nodes["find"], fix=nodes["fix"],
+                      retest_node=nodes["retest"], score=nodes["score"])
+    # One pass: there is no deploy-and-retest cycle on a live target, so looping buys nothing.
+    state = loop.invoke(RunState(engagement_id=cp.engagement.id, max_iterations=1))
+    status = "live" if state.emulator_ready else "not-approved"
+    return _finish(cp, ctx, state, status, mode="live")
+
+
 def run_engagement(
     engagement_dir: Path | str,
     range_id: str = "web",
     *,
+    live_asset_id: str | None = None,
     trust: TrustStore | None = None,
     approver: Approver | None = None,
     resolver: Resolver = system_resolver,
@@ -109,6 +166,13 @@ def run_engagement(
 ) -> RunResult:
     engagement_dir = Path(engagement_dir)
     cp = ControlPlane.open(engagement_dir, trust=trust, approver=approver, resolver=resolver)
+    if live_asset_id is not None:
+        # Live target: no emulator range, approval-gated, find-and-recommend only.
+        try:
+            return _run_live(cp, engagement_dir, live_asset_id, suite_id=range_id)
+        except BaseException:
+            cp.close()
+            raise
     handle = emulator.up(range_id, port=port, library_root=library_root, runtime_root=runtime_root)
     try:
         if handle.status != "running":
@@ -125,14 +189,7 @@ def run_engagement(
         loop = build_loop(emulate=nodes["emulate"], find=nodes["find"], fix=nodes["fix"],
                           retest_node=nodes["retest"], score=nodes["score"])
         state = loop.invoke(RunState(engagement_id=cp.engagement.id, max_iterations=max_iterations))
-
-        summary = summarize(state)
-        summary["assurance"] = _assurance_pass(state, ctx)
-        # re-summarize so detection refs populated during the assurance pass are included
-        summary["findings"] = summarize(state)["findings"]
-        ctx.write("reports", "run-summary", summary)
-        cp.close()
-        return RunResult(state, summary, handle.status)
+        return _finish(cp, ctx, state, handle.status, mode="emulator")
     finally:
         if not keep_range:
             emulator.down(range_id, runtime_root=runtime_root)

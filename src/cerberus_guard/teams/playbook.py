@@ -15,6 +15,7 @@ from __future__ import annotations
 from ..assurance import gate
 from ..assurance.severity import score_finding
 from ..governance import Action, Impact, ScopeViolation
+from ..governance.errors import ApprovalDenied, KillSwitchEngaged
 from ..orchestration.state import Finding, FindingStatus, Phase, RunState
 from .context import TeamContext
 
@@ -25,23 +26,43 @@ def _existing_by_probe(state: RunState) -> dict[str, Finding]:
 
 def make_nodes(ctx: TeamContext):
     def suite(state: RunState) -> RunState:
-        # Verify the range's base URL is in scope before anything touches it (fail closed).
+        # Verify the base URL is in scope before anything touches it (fail closed).
         probe = ctx.probes[0] if ctx.probes else None
         if probe is not None:
-            decision = ctx.control_plane.check(Action(
+            action = Action(
                 tool="http.request", target=ctx.base_url, technique=probe.technique,
-                impact=Impact.PASSIVE, team="suite", description="scope preflight"))
-            if not decision.allowed:
-                state.phase = Phase.DONE
-                state.note(f"[suite] range {ctx.range_id} is NOT in scope: {decision.reason}")
-                state.emulator_ready = False
-                return state
+                impact=Impact.PASSIVE, team="suite", description="scope preflight")
+            if ctx.live:
+                # A live asset needs explicit human LIVE_PROMOTION approval. Force that gate up
+                # front (it is cached per asset for the rest of the run) and stop cleanly if it
+                # is refused, so the loop never fires a probe at an unapproved live target.
+                try:
+                    decision = ctx.control_plane.execute(action, lambda d: d)
+                except (ApprovalDenied, ScopeViolation, KillSwitchEngaged) as exc:
+                    state.phase = Phase.DONE
+                    state.note(f"[suite] live target {ctx.range_id} NOT cleared: {exc}")
+                    state.emulator_ready = False
+                    return state
+            else:
+                decision = ctx.control_plane.check(action)
+                if not decision.allowed:
+                    state.phase = Phase.DONE
+                    state.note(f"[suite] range {ctx.range_id} is NOT in scope: {decision.reason}")
+                    state.emulator_ready = False
+                    return state
         state.emulator_ready = True
         state.phase = Phase.FIND
-        state.note(f"[suite] range {ctx.range_id} ready; {len(ctx.probes)} probes in the suite")
+        where = "live target" if ctx.live else "range"
+        state.note(f"[suite] {where} {ctx.range_id} ready; {len(ctx.probes)} probes in the suite")
         return state
 
     def find(state: RunState) -> RunState:
+        # If the suite preflight did not clear (out of scope, or live approval refused), run no
+        # probes: just advance so the loop can finish cleanly.
+        if not state.emulator_ready:
+            state.note("[find] target not cleared; no probes run")
+            state.phase = Phase.FIX
+            return state
         tool = ctx.tool("finder")
         seen = _existing_by_probe(state)
         criticality = ctx.asset_criticality()
@@ -50,8 +71,8 @@ def make_nodes(ctx: TeamContext):
                 continue
             try:
                 signal = probe.confirm(tool)
-            except ScopeViolation as exc:
-                state.note(f"[find] {probe.id} blocked by scope: {exc}")
+            except (ScopeViolation, ApprovalDenied) as exc:
+                state.note(f"[find] {probe.id} blocked by control plane: {exc}")
                 continue
             state.coverage.append({"technique": probe.technique, "present": signal.present})
             if not signal.present:
@@ -95,8 +116,19 @@ def make_nodes(ctx: TeamContext):
                 continue
             fix_ref = ctx.write("fixes", f"{probe.id}-fix", {
                 "finding": finding.id, "remediation": probe.remediation,
-                "fix_technique": probe.fix_technique, "detections": list(probe.detections)})
-            # Deploy the fix to the emulated copy (range-management action, scope-gated).
+                "fix_technique": probe.fix_technique, "detections": list(probe.detections),
+                "deployed": not ctx.live})
+            if ctx.live:
+                # We do not control a live target, so we never deploy a patch to it: record the
+                # remediation guidance + detections and leave the finding open (CONFIRMED). The
+                # owner applies and re-tests the fix on their side.
+                finding.fix_refs.append(fix_ref)
+                finding.detection_refs = list(probe.detections)
+                finding.transition(FindingStatus.CONFIRMED,
+                                   "remediation recommended (not deployed: live target)")
+                state.note(f"[fix] {probe.id}: remediation recommended (live target, not deployed)")
+                continue
+            # Emulator: deploy the fix to the disposable copy (range-management action, scope-gated).
             try:
                 tool.post("/_admin/harden", technique="remediate.deploy", impact=Impact.ACTIVE_SAFE,
                           json_body={"technique": probe.fix_technique},
