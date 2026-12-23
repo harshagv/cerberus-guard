@@ -172,6 +172,12 @@
   .arch.play .pulse { opacity: 1; animation: march var(--dur,3s) linear infinite var(--pd,0s); transition: opacity .4s ease 1.1s; }
   @keyframes march { to { stroke-dashoffset: -1; } }
   @keyframes govmarch { to { stroke-dashoffset: -24; } }
+  /* emulator diagram: the loopback boundary + its mono label */
+  .arch .bound { fill: rgba(110,168,254,.05); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 9 7; }
+  .arch.play .bound { animation: govmarch 26s linear infinite; }
+  .arch .box.range { fill: #0e2036; stroke: var(--accent2); stroke-width: 2; }
+  .arch .btag { fill: var(--accent); font-family: var(--mono); font-size: 13px; letter-spacing: .04em; text-anchor: middle; }
+  .arch .deny { fill: none; stroke: #45577a; stroke-width: 2; stroke-dasharray: 5 6; }
 
   /* ---- terminal ---- */
   .term { background: #080b11; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 40px 100px -50px rgba(0,0,0,.9); }
@@ -518,6 +524,90 @@
     </div>
   </section>
 
+  <section id="emulator" class="wrap">
+    <div class="kicker reveal">The emulator</div>
+    <h2 class="reveal d1">A disposable, loopback-only copy of your world.</h2>
+    <p class="lede reveal d2"><code>cerberus emulate up</code> stands up a throwaway range from the library (a local process, containers, Terraform + LocalStack, or a kind cluster) that exposes only loopback or private addresses. The three teams build, hunt, and fix inside that boundary; then it is torn down. The blast radius is zero by construction: a range can never point at a public host, and the schema refuses one that tries.</p>
+    <div class="arch-wrap reveal d2">
+      <svg class="arch" id="emu" viewBox="0 0 1280 660" preserveAspectRatio="xMidYMid meet" role="img"
+           aria-label="The emulator: a range library (web and llm-app as a process, api and identity via compose, cloud-iac via terraform, k8s via kind) is stood up by `emulate up` into a loopback/private-only boundary. Inside the boundary is a disposable target range that the Test-Suite builds and re-tests, the Finder hunts, and the Fixer patches; `emulate down` disposes it. A range can never expose a public host, enforced in code.">
+
+        <!-- loopback boundary (drawn first, behind the inner nodes) -->
+        <g class="n" style="--d:.1s">
+          <rect class="bound" x="640" y="120" width="600" height="480" rx="18"/>
+          <text class="btag" x="940" y="154">loopback / private only · zero blast radius</text>
+        </g>
+
+        <!-- emulate up / down between the library and the boundary -->
+        <path class="flowline draw" style="--d:.4s" pathLength="1" d="M292,300 H628"/>
+        <polygon class="ahead accent" style="--d:1s" points="634,300 624,295 624,305"/>
+        <path class="wire draw" style="--d:.5s" pathLength="1" d="M628,432 H296"/>
+        <polygon class="ahead wire" style="--d:1.1s" points="290,432 300,427 300,437"/>
+        <path class="pulse" style="--dur:2.4s;--pd:.3s" pathLength="1" d="M292,300 H628"/>
+        <text class="elabel" x="460" y="289">emulate up</text>
+        <text class="elabel" x="460" y="322" style="font-size:12px">process · compose · terraform · kind</text>
+        <text class="elabel" x="460" y="421">emulate down · disposed</text>
+
+        <!-- disposable target range -->
+        <g class="n" style="--d:.18s">
+          <rect class="box range" x="690" y="186" width="500" height="118" rx="14"/>
+          <text class="title" x="940" y="228">Disposable target range</text>
+          <text class="meta" x="940" y="257">exposes loopback / private assets only</text>
+          <text class="meta" x="940" y="283">web · API · cloud · K8s · LLM</text>
+        </g>
+
+        <!-- team -> range wires (build / hunt / fix) -->
+        <path class="wire draw" style="--d:.6s" pathLength="1" d="M765,398 V311"/>
+        <path class="wire draw" style="--d:.66s" pathLength="1" d="M940,398 V311"/>
+        <path class="wire draw" style="--d:.72s" pathLength="1" d="M1115,398 V311"/>
+        <polygon class="ahead wire" style="--d:1.2s" points="765,307 760,317 770,317"/>
+        <polygon class="ahead wire" style="--d:1.25s" points="940,307 935,317 945,317"/>
+        <polygon class="ahead wire" style="--d:1.3s" points="1115,307 1110,317 1120,317"/>
+        <text class="elabel" x="773" y="360" text-anchor="start">build</text>
+        <text class="elabel" x="948" y="360" text-anchor="start">hunt</text>
+        <text class="elabel" x="1123" y="360" text-anchor="start">fix</text>
+
+        <!-- team handoff: recon -> exploit -> patch -->
+        <path class="flowline draw" style="--d:.8s" pathLength="1" d="M842,436 H862"/>
+        <path class="flowline draw" style="--d:.86s" pathLength="1" d="M1017,436 H1037"/>
+        <polygon class="ahead accent" style="--d:1.4s" points="866,436 856,431 856,441"/>
+        <polygon class="ahead accent" style="--d:1.45s" points="1041,436 1031,431 1031,441"/>
+
+        <!-- the three teams (inside the boundary) -->
+        <g class="n" data-team="test-suite" style="--d:.26s">
+          <rect class="box sub" x="690" y="400" width="152" height="78" rx="12"/>
+          <text class="title" x="766" y="435" style="font-size:18px">Test-Suite</text>
+          <text class="meta" x="766" y="460" style="font-size:13px">builds · re-tests</text>
+        </g>
+        <g class="n" data-team="finder" style="--d:.32s">
+          <rect class="box sub" x="864" y="400" width="152" height="78" rx="12"/>
+          <text class="title" x="940" y="435" style="font-size:18px">Finder</text>
+          <text class="meta" x="940" y="460" style="font-size:13px">hunts · PoC</text>
+        </g>
+        <g class="n" data-team="fixer" style="--d:.38s">
+          <rect class="box sub" x="1038" y="400" width="152" height="78" rx="12"/>
+          <text class="title" x="1114" y="435" style="font-size:18px">Fixer</text>
+          <text class="meta" x="1114" y="460" style="font-size:13px">patches</text>
+        </g>
+
+        <!-- range library (left feeder) -->
+        <g class="n" style="--d:.05s">
+          <rect class="box sub" x="40" y="235" width="250" height="250" rx="14"/>
+          <text class="title" x="165" y="276">Range library</text>
+          <text class="meta" x="165" y="314" style="font-size:14px">web · process</text>
+          <text class="meta" x="165" y="342" style="font-size:14px">api · compose</text>
+          <text class="meta" x="165" y="370" style="font-size:14px">identity · compose</text>
+          <text class="meta" x="165" y="398" style="font-size:14px">cloud-iac · terraform</text>
+          <text class="meta" x="165" y="426" style="font-size:14px">k8s · kind</text>
+          <text class="meta" x="165" y="454" style="font-size:14px">llm-app · process</text>
+        </g>
+
+        <!-- never-public guarantee -->
+        <text class="elabel" x="640" y="638">A range exposes only loopback / private assets · never a public host (enforced in code)</text>
+      </svg>
+    </div>
+  </section>
+
   <!-- #4 pinned horizontal run flow -->
   <section class="runflow" id="runflow">
     <div class="rf-head"><div class="kicker">A single run, step by step</div></div>
@@ -813,14 +903,12 @@ export CW_TECHNIQUE=recon.scope-check
     words.forEach((w, i) => w.style.opacity = (i === idx ? 0.9 : 0));
   }
 
-  // --- architecture diagram: play (draw-in + pulses) when it scrolls into view ---
+  // --- diagrams (architecture + emulator): play (draw-in + pulses) on scroll into view ---
   const arch = document.getElementById('arch');
-  if (arch) {
-    const archIO = new IntersectionObserver((es) => es.forEach(e => {
-      if (e.isIntersecting) { arch.classList.add('play'); archIO.unobserve(arch); }
-    }), { threshold: 0.3 });
-    archIO.observe(arch);
-  }
+  const archIO = new IntersectionObserver((es) => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('play'); archIO.unobserve(e.target); }
+  }), { threshold: 0.25 });
+  document.querySelectorAll('svg.arch').forEach(el => archIO.observe(el));
 
   // --- #5 trace-a-run: send a token the full journey through the diagram ---
   const traceBtn = document.getElementById('trace');
