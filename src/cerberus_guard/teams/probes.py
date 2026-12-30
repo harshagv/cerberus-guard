@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ..assurance.detect_validate import DetectionSample, ReqSample
 from ..governance import Impact
 from .tools import HttpTool
 
@@ -41,6 +42,9 @@ class Probe:
     severity: str = "medium"
     attack_techniques: tuple[str, ...] = ()   # MITRE ATT&CK ids (Phase 4 mapping)
     detections: tuple[str, ...] = ()          # detection-rule ids the Fixer emits
+    # Canonical exploit/benign request pair used to prove the emitted detections fire on the
+    # attack and stay quiet on benign traffic. None => detections are emitted but not validated.
+    detection_sample: DetectionSample | None = None
 
 
 def _summary(resp, **extra) -> dict:
@@ -102,6 +106,12 @@ WEB_PROBES: tuple[Probe, ...] = (
         fix_technique="web.access-control",
         attack_techniques=("T1190",),
         detections=("semgrep/missing-object-authz", "sigma/cross-tenant-object-access"),
+        # Volumetric authz rule: the validator fires it on an enumeration burst and keeps it
+        # quiet on a single legitimate read (same request, differentiated by volume).
+        detection_sample=DetectionSample(
+            exploit=ReqSample("GET", "/api/invoices/2001"),
+            benign=ReqSample("GET", "/api/invoices/2001"),
+        ),
     ),
     Probe(
         id="web.sqli", technique="web.injection.sqli.boolean", impact=Impact.ACTIVE_SAFE,
@@ -112,6 +122,10 @@ WEB_PROBES: tuple[Probe, ...] = (
         fix_technique="web.injection",
         attack_techniques=("T1190",),
         detections=("semgrep/string-formatted-sql", "sigma/sqli-error-or-boolean"),
+        detection_sample=DetectionSample(
+            exploit=ReqSample("GET", "/api/search?q=' OR '1'='1"),
+            benign=ReqSample("GET", "/api/search?q=Widget"),
+        ),
     ),
     Probe(
         id="web.xss", technique="web.xss.reflected", impact=Impact.ACTIVE_SAFE,
@@ -122,6 +136,10 @@ WEB_PROBES: tuple[Probe, ...] = (
         fix_technique="web.xss",
         attack_techniques=("T1059.007",),
         detections=("semgrep/unescaped-html-sink",),
+        detection_sample=DetectionSample(
+            exploit=ReqSample("GET", f"/greet?name={XSS_MARKER}"),
+            benign=ReqSample("GET", "/greet?name=Alice"),
+        ),
     ),
 )
 

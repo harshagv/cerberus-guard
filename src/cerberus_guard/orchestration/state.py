@@ -47,6 +47,7 @@ class Finding:
     repro_id: str | None = None
     fix_refs: list[str] = field(default_factory=list)
     detection_refs: list[str] = field(default_factory=list)
+    detection_validation: list[dict[str, Any]] = field(default_factory=list)  # per-rule firing proof
     attack_techniques: list[str] = field(default_factory=list)  # ATT&CK ids
     history: list[dict[str, Any]] = field(default_factory=list)
     created_at: dt.datetime = field(default_factory=lambda: dt.datetime.now(dt.UTC))

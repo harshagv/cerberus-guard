@@ -236,6 +236,19 @@ def test_run_produces_assurance_pack(make_engagement, tmp_path):
     assert a["scorecard"]["risk_number"] == 0
 
 
+def test_detections_are_validated(make_engagement, tmp_path):
+    path = make_engagement(emulator_scope())
+    result = run_engagement(path, "web", port=0, runtime_root=tmp_path / "rt")
+    # Every reportable finding has at least one rule proven to fire on its exploit.
+    v = result.summary["assurance"]["detection_validation"]
+    assert v["validated"] >= 3 and v["total"] >= v["validated"]
+    for f in result.summary["findings"]:
+        assert f["detection_validation"]
+        assert any(d["engine"] == "sigma" and d["validated"] for d in f["detection_validation"])
+    # The per-finding proof is persisted alongside the emitted rules.
+    assert list((path / "rules" / "validation").glob("*.json"))
+
+
 def test_scorecard_trend_improves_after_fixes(make_engagement, tmp_path):
     # First run with remediate denied: findings stay open (high risk). Then allow it: fixed.
     rt = tmp_path / "rt"

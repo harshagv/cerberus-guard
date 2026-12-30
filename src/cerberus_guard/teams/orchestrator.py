@@ -22,6 +22,7 @@ from typing import Any
 
 from .. import emulator
 from ..assurance import attack, chaingraph, scorecard as scorecard_mod
+from ..assurance.detect_validate import validate_detections
 from ..assurance.detections import write_detections
 from ..governance import ControlPlane
 from ..governance.approvals import Approver
@@ -58,6 +59,7 @@ def summarize(state: RunState) -> dict[str, Any]:
             "risk_score": f.risk_score, "risk_band": f.risk_band,
             "status": f.status.value, "fix_verified": f.status is FindingStatus.FIX_VERIFIED,
             "attack_techniques": f.attack_techniques, "detections": f.detection_refs,
+            "detection_validation": f.detection_validation,
             "evidence": f.evidence_refs, "fixes": f.fix_refs,
         })
     return {
@@ -73,10 +75,25 @@ def _assurance_pass(state: RunState, ctx: TeamContext) -> dict[str, Any]:
                   if f.status in (FindingStatus.CONFIRMED, FindingStatus.FIX_PROPOSED,
                                   FindingStatus.FIX_VERIFIED)]
 
-    # Detection engineering by default: emit Sigma/Semgrep/YARA per reportable finding.
+    # Detection engineering by default: emit Sigma/Semgrep/YARA per reportable finding, then
+    # prove each emitted rule fires on the exploit and stays quiet on benign traffic.
+    by_probe = {p.id: p for p in ctx.probes}
+    val_validated = val_total = 0
     for f in reportable:
         paths = write_detections(f.id, f.technique, f.title, ctx.engagement_dir / "rules")
         f.detection_refs = [str(Path(p).relative_to(ctx.engagement_dir)) for p in paths]
+
+        probe = by_probe.get(f.repro_id)
+        vals = validate_detections(f.id, f.technique, f.title,
+                                   probe.detection_sample if probe else None)
+        f.detection_validation = [v.to_dict() for v in vals]
+        val_validated += sum(1 for v in vals if v.validated)
+        val_total += len(vals)
+        ctx.write("rules/validation", f.id, {
+            "finding": f.id, "technique": f.technique,
+            "validated": sum(1 for v in vals if v.validated), "total": len(vals),
+            "validations": f.detection_validation,
+        })
 
     roll = attack.rollup(reportable, state.coverage)
 
@@ -96,6 +113,7 @@ def _assurance_pass(state: RunState, ctx: TeamContext) -> dict[str, Any]:
         "critical_chains": [c.summary() for c in graph.critical_chains()],
         "scorecard": card.to_dict(),
         "trend": tr.to_dict() if tr else None,
+        "detection_validation": {"validated": val_validated, "total": val_total},
     }
 
 
