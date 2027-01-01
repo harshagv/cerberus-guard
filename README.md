@@ -1,6 +1,13 @@
-# Cerberus Guard
+<h1 align="center">
+  <img src="docs/assets/logo.svg" alt="Cerberus Guard logo: a three-headed hound guarding a keyhole" width="300"><br>
+  Cerberus Guard
+</h1>
 
-> Three heads, one gate: emulate, exploit, remediate.
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="CERBERUS GUARD in 3D block letters, coloured cyan to pink" width="780">
+</p>
+
+<p align="center"><strong>Three heads, one gate: emulate, exploit, remediate.</strong></p>
 
 Cerberus Guard is a model-agnostic, authorization-first security-validation platform.
 Three agent teams (Test-Suite, Finder, Fixer) stand up an emulated copy of a target, hunt
