@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Cerberus Guard: three heads, one gate</title>
 <meta name="description" content="Model-agnostic, authorization-first, three-team security validation: emulate, exploit, remediate, against your own assets, continuously." />
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
 <style>
   :root {
     --bg: #07090f; --bg2: #0b0e14; --panel: #121722; --panel2: #161c2a;
@@ -39,6 +40,8 @@
   }
   nav.scrolled { background: rgba(7,9,15,.72); backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid var(--line); }
   nav .brand { font-family: var(--mono); letter-spacing: .22em; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+  nav .brand { display: flex; align-items: center; gap: 10px; }
+  nav .brand img { width: 34px; height: 29px; }
   nav .brand b { color: var(--ink); }
   nav .links { display: flex; gap: 22px; font-size: 14px; }
   nav .links a { color: var(--muted); position: relative; transition: color .3s; }
@@ -63,6 +66,10 @@
     -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 72%);
   }
   .hero-inner { position: relative; z-index: 2; padding: 0 20px; }
+  .hero-logo {
+    display: block; width: auto; height: clamp(90px, calc(60vh - 280px), 230px); margin: 0 auto 18px;
+    filter: drop-shadow(0 12px 40px rgba(110,168,254,.35)); opacity: 0; transform: translateY(14px);
+  }
   .eyebrow {
     font-family: var(--mono); letter-spacing: .5em; font-size: 12px; text-transform: uppercase; color: var(--accent);
     opacity: 0; transform: translateY(14px);
@@ -89,6 +96,7 @@
   @keyframes wheel { 0%{opacity:1; top:6px} 70%{opacity:0; top:16px} 100%{opacity:0} }
 
   /* loaded state (hero intro) */
+  body.ready .hero-logo { opacity:1; transform:none; transition: all .9s var(--ease-out); }
   body.ready .eyebrow { opacity:1; transform:none; transition: all .8s var(--ease-out) .1s; }
   body.ready h1 .word { opacity:1; transform:none; transition: all .9s var(--ease-out); }
   body.ready .sub { opacity:1; transform:none; transition: all .9s var(--ease-out) .5s; }
@@ -214,6 +222,7 @@
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
   footer { padding: 70px 0 90px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); text-align:center; }
+  footer .banner { display:block; width:min(560px,100%); height:auto; margin:0 auto 34px; border:1px solid var(--line); border-radius:12px; }
 
   /* ---- #1 hero WebGL canvas ---- */
   #hero-gl { position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 1.4s ease .3s; pointer-events:none; }
@@ -320,7 +329,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    .reveal, .sub, .cta, .eyebrow, .head, .term .line { opacity:1 !important; transform:none !important; }
+    .reveal, .sub, .cta, .eyebrow, .hero-logo, .head, .term .line { opacity:1 !important; transform:none !important; }
     h1 .word { opacity:1 !important; transform:none !important; }
     .arch .n, .arch .ahead, .arch .gov-wire { opacity:1 !important; transform:none !important; }
     .arch .draw { stroke-dashoffset:0 !important; }
@@ -347,7 +356,7 @@
 </svg>
 
 <nav id="nav">
-  <div class="brand"><b>Cerberus</b>&nbsp;Guard</div>
+  <div class="brand"><img src="assets/logo.svg" alt="" width="34" height="29"><span><b>Cerberus</b>&nbsp;Guard</span></div>
   <div class="links">
     <a href="#what">Overview</a>
     <a href="#heads">The three heads</a>
@@ -364,6 +373,7 @@
   <div class="grid-bg" data-parallax="0.12"></div>
   <canvas id="hero-gl" aria-hidden="true"></canvas>
   <div class="hero-inner">
+    <img class="hero-logo" src="assets/logo.svg" alt="Cerberus Guard logo: a three-headed hound guarding a keyhole" width="680" height="580">
     <div class="eyebrow">Cerberus&nbsp;Guard</div>
     <h1 id="headline" aria-label="Three heads, one gate."></h1>
     <p class="sub"><b>Emulate. Exploit. Remediate.</b> Continuous, authorized security validation, against the assets you own.</p>
@@ -764,6 +774,7 @@ export CW_TECHNIQUE=recon.scope-check
 
 <footer>
   <div class="wrap">
+    <img class="banner" src="assets/banner.svg" alt="CERBERUS GUARD in 3D block letters, coloured cyan to pink" width="780" height="392" loading="lazy">
     <p><b>Cerberus Guard</b>: for authorized, defensive security validation of your own assets. Built to run on any capable LLM.</p>
     <p style="margin-top:10px;"><a href="https://github.com/harshagv/cerberus-guard">github.com/harshagv/cerberus-guard</a></p>
   </div>

@@ -1,10 +1,10 @@
 <h1 align="center">
-  <img src="docs/assets/logo.svg" alt="Cerberus Guard logo: a three-headed hound guarding a keyhole" width="300"><br>
+  <img src="site/assets/logo.svg" alt="Cerberus Guard logo: a three-headed hound guarding a keyhole" width="300"><br>
   Cerberus Guard
 </h1>
 
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="CERBERUS GUARD in 3D block letters, coloured cyan to pink" width="780">
+  <img src="site/assets/banner.svg" alt="CERBERUS GUARD in 3D block letters, coloured cyan to pink" width="780">
 </p>
 
 <p align="center"><strong>Three heads, one gate: emulate, exploit, remediate.</strong></p>
